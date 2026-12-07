@@ -3,729 +3,1438 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aegis Ambient Care — Senior Safety Intelligence</title>
-  <meta name="description" content="Visual AI camera, voice notes, and ambient elder safety monitoring system for Amazon Developer Hackathon 2026.">
+  <title>Aegis Ambient Care — AI Safety & Emergency Orchestration</title>
+  <meta name="description" content="Production-quality AI safety monitoring and emergency orchestration platform for elderly living independently. Amazon Developer Hackathon 2026.">
+  
+  <!-- Font Optimization -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/dashboard.css?v=6.0">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Immediate Theme Application (Zero Flash of Wrong Theme) -->
+  <script>
+    (function() {
+      const saved = localStorage.getItem('aegis_theme') || 'system';
+      let resolved = saved;
+      if (saved === 'system') {
+        resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', resolved);
+      document.documentElement.setAttribute('data-theme-setting', saved);
+    })();
+  </script>
+
+  <link rel="stylesheet" href="/static/dashboard.css?v=7.0">
 </head>
 <body>
 
-  <div class="app-container">
+  <div class="app-layout">
 
-    <!-- Tesla-Style Minimalist Top Header -->
-    <header class="app-header">
-      <div class="brand-section">
-        <div class="brand-logo-shield">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M9 12l2 2 4-4"/>
-          </svg>
-        </div>
-        <div>
-          <div class="brand-name">
-            <span data-i18n="appTitle">Aegis Ambient Care</span>
+    <!-- Mobile Sidebar Backdrop Overlay -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileMenu()" style="position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 95; display: none;"></div>
+
+    <!-- ======================================================================
+         SIDEBAR NAVIGATION
+         ====================================================================== -->
+    <aside class="app-sidebar" id="appSidebar">
+      <div class="sidebar-header">
+        <a href="/" class="brand-wrapper">
+          <div class="brand-shield-logo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
           </div>
-          <div class="brand-subtitle">
-            <span class="status-dot-pulse"></span>
-            <span data-i18n="tagline">Ambient AI Elder Safety</span> &bull; 
-            <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent-blue);">MCP STREAM LIVE (18ms SLA)</span>
+          <div class="brand-text-block">
+            <span class="brand-title" data-i18n="appTitle">Aegis Ambient</span>
+            <span class="brand-tagline">Care Intelligence OS</span>
           </div>
-        </div>
-      </div>
-
-      <div class="header-actions">
-        <!-- Global Language Selector -->
-        <select id="langSelector" class="lang-select-box" onchange="setLanguage(this.value)">
-          <option value="en">English (US)</option>
-          <option value="es">Español</option>
-          <option value="fr">Français</option>
-          <option value="de">Deutsch</option>
-          <option value="pt">Português</option>
-          <option value="ar">العربية (Arabic)</option>
-          <option value="ja">日本語 (Japanese)</option>
-          <option value="ru">Русский (Russian)</option>
-          <option value="hi">हिन्दी (Hindi)</option>
-          <option value="zh">中文 (Chinese)</option>
-        </select>
-
-        <!-- Switch to Son's Admin Portal -->
-        <a href="/admin" class="btn-admin-link">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          <span data-i18n="adminLink">Family Admin Portal &rarr;</span>
         </a>
 
-        <!-- Senior Profile Capsule -->
-        <div class="header-chip">
-          <div class="avatar-chip">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-              <circle cx="12" cy="7" r="4"/>
+        <button class="sidebar-toggle-btn" id="btnToggleSidebar" onclick="toggleSidebar()" title="Collapse Sidebar ( [ )">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="11 17 6 12 11 7"/>
+            <polyline points="18 17 13 12 18 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Operations</div>
+        
+        <a href="#overview" class="nav-item is-active" id="navItemOverview" onclick="switchView('overview')">
+          <div class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
             </svg>
           </div>
-          <div>
-            <div style="font-size: 0.82rem; font-weight: 700; color: #fff;" data-i18n="seniorName">Eleanor Vance (Age 79)</div>
-            <div style="font-size: 0.7rem; color: var(--text-secondary);" data-i18n="seniorLoc">Beacon Hill &bull; Unit 4B</div>
-          </div>
-        </div>
+          <span class="nav-label">Overview</span>
+        </a>
 
-        <!-- User Role Session -->
-        <div class="header-chip" id="userSessionBadge">
-          <div class="avatar-chip" id="userAvatar">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <a href="#monitoring" class="nav-item" id="navItemMonitoring" onclick="switchView('monitoring')">
+          <div class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 7l-7 5 7 5V7z"/>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            </svg>
+          </div>
+          <span class="nav-label">Live Monitoring</span>
+          <span class="nav-badge is-live">Live</span>
+        </a>
+
+        <a href="#incidents" class="nav-item" id="navItemIncidents" onclick="switchView('incidents')">
+          <div class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <span class="nav-label">Incidents</span>
+          <span class="nav-badge is-alert" id="sidebarIncidentBadge">1 Alert</span>
+        </a>
+
+        <div class="nav-section-label">Infrastructure</div>
+
+        <a href="#sensors" class="nav-item" id="navItemSensors" onclick="switchView('sensors')">
+          <div class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4.93 4.93a10 10 0 0 1 14.14 0"/>
+              <path d="M7.76 7.76a6 6 0 0 1 8.48 0"/>
+              <circle cx="12" cy="12" r="2"/>
+              <path d="M12 14v7"/>
+            </svg>
+          </div>
+          <span class="nav-label">Sensor Network</span>
+        </a>
+
+        <a href="#caregivers" class="nav-item" id="navItemCaregivers" onclick="switchView('caregivers')">
+          <div class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
               <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
           </div>
-          <div>
-            <div style="font-size: 0.82rem; font-weight: 700; color: #fff;" id="userName">David Vance (Son)</div>
-            <div style="font-size: 0.7rem; color: var(--text-secondary);">
-              <span id="userRole" data-i18n="userRole">Primary Guardian</span> &bull; 
-              <a href="/login" onclick="logoutUser()">Switch</a>
-            </div>
+          <span class="nav-label">Caregivers</span>
+        </a>
+
+        <a href="#emergency" class="nav-item" id="navItemEmergency" onclick="switchView('emergency')">
+          <div class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+              <polyline points="2 17 12 22 22 17"/>
+              <polyline points="2 12 12 17 22 12"/>
+            </svg>
+          </div>
+          <span class="nav-label">Emergency Context</span>
+        </a>
+
+        <a href="#settings" class="nav-item" id="navItemSettings" onclick="switchView('settings')">
+          <div class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </div>
+          <span class="nav-label">Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <!-- Senior Status Capsule -->
+        <div class="senior-status-card">
+          <div class="senior-avatar-dot">EV</div>
+          <div class="senior-meta-text">
+            <span class="senior-name" data-i18n="seniorName">Eleanor Vance (79)</span>
+            <span class="senior-location" data-i18n="seniorLoc">Beacon Hill • Unit 4B</span>
           </div>
         </div>
+        <div class="sidebar-system-note">
+          MCP 18ms SLA &bull; v2.4.0
+        </div>
       </div>
-    </header>
-
-    <!-- Tesla Driving Mode Style Scenario Controller -->
-    <div class="scenario-bar-container">
-      <div class="scenario-bar-label">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <polygon points="10 8 16 12 10 16 10 8"/>
-        </svg>
-        <span>Test Scenario Modes:</span>
-      </div>
-      <div class="scenario-buttons-strip">
-        <button class="pill-scenario-btn btn-green" id="tabScenario1" onclick="switchScenario('false_alarm')">
-          <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981;"></span>
-          <span data-i18n="tabScenario1Title">Normal / Safe (False Alarm)</span>
-        </button>
-        <button class="pill-scenario-btn btn-amber" id="tabScenario2" onclick="switchScenario('responsive')">
-          <span style="width: 7px; height: 7px; border-radius: 50%; background: #f59e0b;"></span>
-          <span data-i18n="tabScenario2Title">Assisted (Caregiver Alert)</span>
-        </button>
-        <button class="pill-scenario-btn btn-red active" id="tabScenario3" onclick="switchScenario('silent')">
-          <span style="width: 7px; height: 7px; border-radius: 50%; background: #f43f5e;"></span>
-          <span data-i18n="tabScenario3Title">Emergency (911 CAD Dispatch)</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Apple iOS / macOS Style Multi-View Tab Navigation -->
-    <nav class="tab-navigation-strip">
-      <button class="tab-nav-btn active" id="tabBtnOverview" onclick="switchTab('overview')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7"/>
-          <rect x="14" y="3" width="7" height="7"/>
-          <rect x="14" y="14" width="7" height="7"/>
-          <rect x="3" y="14" width="7" height="7"/>
-        </svg>
-        <span>1. Overview & Health Vitals</span>
-      </button>
-
-      <button class="tab-nav-btn" id="tabBtnVision" onclick="switchTab('vision')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M23 7l-7 5 7 5V7z"/>
-          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
-        </svg>
-        <span>2. Live Vision & Floorplan</span>
-      </button>
-
-      <button class="tab-nav-btn" id="tabBtnVoice" onclick="switchTab('voice')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-          <line x1="12" y1="19" x2="12" y2="23"/>
-          <line x1="8" y1="23" x2="16" y2="23"/>
-        </svg>
-        <span>3. Voice AI & Conversational Hub</span>
-      </button>
-
-      <button class="tab-nav-btn" id="tabBtnDispatch" onclick="switchTab('dispatch')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="12 2 2 7 12 12 22 7 12 2"/>
-          <polyline points="2 17 12 22 22 17"/>
-          <polyline points="2 12 12 17 22 12"/>
-        </svg>
-        <span>4. 911 CAD & Caregiver Dispatch</span>
-      </button>
-    </nav>
+    </aside>
 
     <!-- ======================================================================
-         TAB 1: OVERVIEW & HEALTH VITALS (Executive Health Snapshot)
+         MAIN CONTENT AREA
          ====================================================================== -->
-    <div class="tab-content-panel active" id="panelOverview">
-      <!-- 1-Glance Reassurance Banner -->
-      <section class="hero-ribbon is-critical" id="heroStatusCard">
-        <div class="ribbon-info-left">
-          <div class="ribbon-emblem" id="heroStatusIcon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/>
-              <line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-          </div>
-          <div class="ribbon-text">
-            <div class="title" id="heroStatusTitle" style="color: var(--accent-red);" data-i18n="emergencyStatus">
-              Emergency Action Active: Boston EMS 911 Dispatched
-            </div>
-            <div class="sub" id="heroStatusSub">
-              Bathroom fall at 2:14 AM. Eleanor is silent. Smart door lock is UNLOCKED for medics.
-            </div>
-          </div>
-        </div>
+    <div class="app-main">
 
-        <div class="ribbon-action-buttons">
-          <button class="btn-luxury-primary" onclick="openVideoDemoModal()">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="5 3 19 12 5 21 5 3"/>
+      <!-- TOP NAVIGATION BAR -->
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="toggleMobileMenu()" title="Open Navigation Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
-            <strong>Watch Video Demo Reel</strong>
           </button>
 
-          <button class="btn-luxury-secondary" onclick="window.voiceAudio.testAudio()">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-            </svg>
-            <strong>Test Speech</strong>
-          </button>
-
-          <button class="btn-luxury-secondary" onclick="openVideoGuideModal()">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-            </svg>
-            <span data-i18n="videoGuideBtn">Operation Guide</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- Apple Health-Style 3 Activity Rings -->
-      <div class="overview-stats-grid">
-        <!-- Heart Rate Ring -->
-        <div class="stat-ring-card">
-          <div class="ring-svg-wrap">
-            <svg class="ring-svg" viewBox="0 0 36 36">
-              <path class="ring-circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-              <path class="ring-circle-fill" id="ringHrFill" stroke="var(--accent-red)" stroke-dasharray="100, 100" stroke-dashoffset="15" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-            </svg>
-            <div class="ring-icon-center" style="color: var(--accent-red);">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-              </svg>
-            </div>
-          </div>
-          <div class="stat-details">
-            <div class="stat-label" data-i18n="heartRate">Heart Rate Vitals</div>
-            <div class="stat-value" id="vitalsHR" style="color: var(--accent-red);">138 BPM</div>
-            <div class="stat-subtext" id="vitalsHRSub">Acute tachycardia (+91% surge)</div>
+          <div class="breadcrumb-trail">
+            <span class="breadcrumb-root">Aegis</span>
+            <span class="breadcrumb-divider">/</span>
+            <span class="breadcrumb-active" id="breadcrumbActive">Overview & Safety Telemetry</span>
           </div>
         </div>
 
-        <!-- Movement Ring -->
-        <div class="stat-ring-card">
-          <div class="ring-svg-wrap">
-            <svg class="ring-svg" viewBox="0 0 36 36">
-              <path class="ring-circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-              <path class="ring-circle-fill" id="ringMoveFill" stroke="var(--accent-amber)" stroke-dasharray="100, 100" stroke-dashoffset="95" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-            </svg>
-            <div class="ring-icon-center" style="color: var(--accent-amber);">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="5" r="2"/>
-                <path d="M10 22v-5l-2-2v-4l4-2 3 3v5"/>
-              </svg>
-            </div>
+        <div class="topbar-center">
+          <div class="status-indicator-pill is-live" title="Hard sub-500ms voice guarantee">
+            <span class="pulse-dot"></span>
+            <span>MCP Stream Live (18ms SLA)</span>
           </div>
-          <div class="stat-details">
-            <div class="stat-label" data-i18n="movement">Post-Fall Movement</div>
-            <div class="stat-value" id="vitalsMove" style="color: var(--accent-red);">None</div>
-            <div class="stat-subtext" id="vitalsMoveSub">Motionless on floor (Acute hazard)</div>
+          <div class="status-indicator-pill is-sim" title="Simulation Sandbox Mode">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10"/>
+              <polygon points="10 8 16 12 10 16 10 8"/>
+            </svg>
+            <span>Simulation Mode Active</span>
           </div>
         </div>
 
-        <!-- Apple Watch Connection -->
-        <div class="stat-ring-card">
-          <div class="ring-svg-wrap">
-            <svg class="ring-svg" viewBox="0 0 36 36">
-              <path class="ring-circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-              <path class="ring-circle-fill" stroke="var(--accent-green)" stroke-dasharray="100, 100" stroke-dashoffset="16" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-            </svg>
-            <div class="ring-icon-center" style="color: var(--accent-green);">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="6" y="7" width="12" height="10" rx="2"/>
-                <path d="M9 7V3h6v4M9 17v4h6v-4"/>
+        <div class="topbar-right">
+          <!-- Global Language Selector -->
+          <select id="langSelector" class="lang-dropdown-select" onchange="setLanguage(this.value)" title="Choose Platform Language">
+            <option value="en">English (US)</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt">Português</option>
+            <option value="ar">العربية (Arabic)</option>
+            <option value="ja">日本語 (Japanese)</option>
+            <option value="ru">Русский (Russian)</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="zh">中文 (Chinese)</option>
+          </select>
+
+          <!-- Compact Theme Switcher (Light / System / Dark) -->
+          <div class="theme-switcher-pill" id="themeSwitcher" title="Switch Theme (Light / System / Dark)">
+            <button class="theme-opt-btn" id="btnThemeLight" onclick="setTheme('light')" title="Light Mode">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="5"/>
+                <line x1="12" y1="1" x2="12" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/>
+                <line x1="21" y1="12" x2="23" y2="12"/>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
               </svg>
-            </div>
-          </div>
-          <div class="stat-details">
-            <div class="stat-label" data-i18n="appleWatch">Apple Watch & Radar</div>
-            <div class="stat-value" style="color: var(--accent-green);" data-i18n="connected">Connected</div>
-            <div class="stat-subtext">Battery: 84% &bull; mmWave 60GHz Active</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Quick Summary Row -->
-      <div class="two-col-grid">
-        <!-- Room Location & Smart Lock -->
-        <div class="content-card">
-          <div class="card-header-bar">
-            <span>Location & Residence Security</span>
-            <span style="font-size: 0.76rem; color: var(--accent-blue); font-weight: 700;">Live Sensor Stream</span>
-          </div>
-
-          <div class="door-lock-bar" id="doorLockBar">
-            <div class="door-icon" id="doorIcon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+            </button>
+            <button class="theme-opt-btn is-active" id="btnThemeSystem" onclick="setTheme('system')" title="Follow System OS Theme">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
               </svg>
-            </div>
-            <div class="door-text">
-              <div class="door-title" id="doorTitle" data-i18n="doorUnlocked">Front Door Smart Lock: UNLOCKED FOR 911</div>
-              <div class="door-sub" id="doorSub" data-i18n="doorPinSub">Auto-unlocked for Boston EMS First Responders (PIN: 8492)</div>
-            </div>
-          </div>
-
-          <div>
-            <button class="btn-luxury-secondary" style="width: 100%; justify-content: center;" onclick="switchTab('vision')">
-              Open Full Vision & Architectural Floorplan &rarr;
+            </button>
+            <button class="theme-opt-btn" id="btnThemeDark" onclick="setTheme('dark')" title="Dark Mode">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
             </button>
           </div>
-        </div>
 
-        <!-- Caregiver & EMS Quick Snapshot -->
-        <div class="content-card">
-          <div class="card-header-bar">
-            <span>Active Dispatch Status</span>
-            <span style="font-size: 0.74rem; color: var(--accent-green); font-family: var(--font-mono);">SYNCED</span>
-          </div>
+          <!-- Notification Bell -->
+          <button class="notification-btn" id="btnNotifications" onclick="toggleNotifications()" title="Alerts & System Notifications">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span class="notification-count-badge" id="notificationBadge">1</span>
+          </button>
 
-          <div class="outcomes-grid">
-            <div class="outcome-card" id="cardSarah">
-              <div class="outcome-icon" id="iconSarah" style="color: var(--accent-amber);">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
-                  <line x1="12" y1="18" x2="12.01" y2="18"/>
-                </svg>
-              </div>
-              <div class="outcome-text">
-                <div class="title" id="titleSarah" data-i18n="sonTitle">David Vance (Son &bull; Guardian)</div>
-                <div class="sub" id="descSarah">Echo Drop-In Active & SMS Sent</div>
-              </div>
-            </div>
+          <!-- Family Admin Portal Link -->
+          <a href="/admin" class="btn-admin-portal" title="Open Family Admin Portal">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span data-i18n="adminLink">Admin Portal</span>
+          </a>
 
-            <div class="outcome-card" id="cardEms" style="border-color: rgba(244, 63, 94, 0.4); background: rgba(244, 63, 94, 0.08);">
-              <div class="outcome-icon" id="iconEms" style="color: var(--accent-red);">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polygon points="12 2 2 7 12 12 22 7 12 2"/>
-                  <polyline points="2 17 12 22 22 17"/>
-                  <polyline points="2 12 12 17 22 12"/>
-                </svg>
-              </div>
-              <div class="outcome-text">
-                <div class="title" id="titleEms" data-i18n="emsTitle">Boston EMS 911 Dispatch</div>
-                <div class="sub" id="descEms" style="color: var(--accent-red); font-weight: 700;">Medic-14 Dispatched &bull; Smart Door UNLOCKED</div>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <button class="btn-luxury-primary" id="btnPlayStory" style="width: 100%; justify-content: center;" onclick="playStepByStepStory()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="5 3 19 12 5 21 5 3"/>
-              </svg>
-              <span data-i18n="playAnimation">Play Story Walkthrough Animation</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ======================================================================
-         TAB 2: LIVE VISION & ARCHITECTURAL FLOORPLAN
-         ====================================================================== -->
-    <div class="tab-content-panel" id="panelVision">
-      <div class="two-col-grid">
-        <!-- Live YOLO Pose Estimation Camera Viewport -->
-        <section class="camera-cinema-card">
-          <div class="camera-cinema-header">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span id="camHeaderIcon" style="display: inline-flex; align-items: center; color: var(--accent-blue);">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M23 7l-7 5 7 5V7z"/>
-                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
-                </svg>
+          <!-- Guardian Account Capsule -->
+          <div class="guardian-profile-chip" id="userSessionBadge">
+            <div class="guardian-avatar" id="userAvatar">DV</div>
+            <div class="guardian-details">
+              <span class="guardian-name" id="userName">David Vance</span>
+              <span class="guardian-role-link">
+                <span id="userRole" data-i18n="userRole">Primary Guardian</span> &bull; 
+                <a href="/login" onclick="logoutUser()">Switch</a>
               </span>
-              <span id="camHeaderTitle" style="font-size: 0.92rem; font-weight: 700; color: #fff;">Live Camera & Radar Feed: Bathroom</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <button class="btn-luxury-secondary" id="btnToggle3DMode" onclick="toggleMain3DMode()" style="padding: 5px 12px; font-size: 0.74rem;">
-                3D Digital Twin View
-              </button>
-              <div class="rec-badge-live">
-                <span class="rec-pulse-dot"></span> LIVE 30 FPS
-              </div>
             </div>
           </div>
+        </div>
+      </header>
 
-          <div class="canvas-viewport">
-            <canvas id="cameraCanvas"></canvas>
-            <canvas id="threeDCanvas" style="display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0;"></canvas>
-            <div class="camera-hud-overlay">
-              <div class="hud-pill" id="camHudPill">
-                CAM-01 BATHROOM &bull; 1080p &bull; CEILING RADAR
-              </div>
-              <div class="hud-detection-tag" id="hudDetectionTag">
-                FALL DETECTED &bull; CONF: 94%
-              </div>
-            </div>
+      <!-- NOTIFICATIONS POPOVER -->
+      <div class="notifications-popover" id="notificationsPopover">
+        <div class="notifications-popover-header">
+          <span>Active Notifications</span>
+          <span style="font-size: 0.72rem; color: var(--accent-teal); cursor: pointer;" onclick="showToast('All notifications marked as read')">Mark read</span>
+        </div>
+        <div class="notifications-list">
+          <div class="notification-item">
+            <div class="notification-item-time">02:14:22 UTC &bull; Emergency CAD</div>
+            <div class="notification-item-title" style="color: var(--color-critical);">Boston EMS Medic-14 Dispatched</div>
+            <div class="notification-item-sub">Front Door Smart Deadbolt UNLOCKED (PIN: 8492)</div>
           </div>
-
-          <div class="camera-cinema-footer">
-            <span style="font-weight: 700; text-transform: uppercase;">Edge Inference:</span>
-            <span style="font-family: var(--font-mono); color: var(--accent-blue);">YOLOv8-POSE &bull; 17 KEYPOINTS &bull; RADAR FUSION</span>
+          <div class="notification-item">
+            <div class="notification-item-time">02:14:02 UTC &bull; Echo Show 15</div>
+            <div class="notification-item-title">Voice Wellness Check Initiated</div>
+            <div class="notification-item-sub">20-second timeout expired with zero acoustic response.</div>
           </div>
-        </section>
-
-        <!-- Digital Twin Architectural Floorplan -->
-        <section class="content-card">
-          <div class="card-header-bar">
-            <span>Apartment Digital Twin Map</span>
-            <span style="font-size: 0.76rem; color: var(--accent-blue); font-weight: 700; text-transform: uppercase;">Click Room to Switch</span>
+          <div class="notification-item">
+            <div class="notification-item-time">02:13:58 UTC &bull; Edge Vision</div>
+            <div class="notification-item-title">Bathroom Fall Kinematics Detected</div>
+            <div class="notification-item-sub">94% probability on wet tile floor. Heart rate 138 BPM.</div>
           </div>
-
-          <div class="rooms-interactive-grid">
-            <!-- Bathroom -->
-            <div class="room-visual-tile alert-active selected" id="tileBathroom" onclick="selectRoomTile('bathroom')">
-              <div class="room-tile-title" data-i18n="bathroom">Bathroom</div>
-              <div class="room-tile-sub" id="subBathroom">Wet Floor &bull; 15 Lux &bull; Radar Active</div>
-              <div class="senior-here-pill" id="tagBathroom">Eleanor is here</div>
-            </div>
-
-            <!-- Living Room -->
-            <div class="room-visual-tile" id="tileLiving" onclick="selectRoomTile('living')">
-              <div class="room-tile-title" data-i18n="livingRoom">Living Room</div>
-              <div class="room-tile-sub">Dry &bull; 380 Lux &bull; Echo Show 15</div>
-              <div class="senior-here-pill" id="tagLiving" style="display: none;">Eleanor is here</div>
-            </div>
-
-            <!-- Kitchen -->
-            <div class="room-visual-tile" id="tileKitchen" onclick="selectRoomTile('kitchen')">
-              <div class="room-tile-title" data-i18n="kitchen">Kitchen</div>
-              <div class="room-tile-sub">Dry &bull; 22°C &bull; Radar Pod</div>
-              <div class="senior-here-pill" id="tagKitchen" style="display: none;">Eleanor is here</div>
-            </div>
-
-            <!-- Bedroom -->
-            <div class="room-visual-tile" id="tileBedroom" onclick="selectRoomTile('bedroom')">
-              <div class="room-tile-title" data-i18n="bedroom">Bedroom</div>
-              <div class="room-tile-sub">Rest Zone &bull; 2 Lux &bull; Quiet</div>
-              <div class="senior-here-pill" id="tagBedroom" style="display: none;">Eleanor is here</div>
-            </div>
-          </div>
-
-          <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45; background: var(--bg-card-subtle); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
-            <strong>Ambient Radar Note:</strong> 60GHz ceiling radar sensors provide 24/7 privacy-preserving presence detection even when cameras are occluded by steam or darkness.
-          </div>
-        </section>
+        </div>
       </div>
+
+      <!-- MAIN WORKSPACE VIEWS -->
+      <main class="main-content">
+
+        <!-- ==================================================================
+             VIEW 1: OVERVIEW DASHBOARD (Primary Experience)
+             ================================================================== -->
+        <section class="view-panel is-active" id="viewOverview">
+
+          <!-- 1. SCENARIO SIMULATOR STRIP -->
+          <div class="simulator-toolbar">
+            <div class="simulator-label-group">
+              <div class="simulator-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+              </div>
+              <div>
+                <div class="simulator-title">Scenario Simulation Controller</div>
+                <div class="simulator-desc">Test multimodal AI decision states, voice checks, and dispatch orchestration:</div>
+              </div>
+            </div>
+
+            <div class="simulator-buttons-group">
+              <button class="sim-btn is-safe" id="tabScenario1" onclick="switchScenario('false_alarm')">
+                <span class="sim-dot"></span>
+                <span data-i18n="tabScenario1Title">False Alarm (Safe)</span>
+              </button>
+              <button class="sim-btn is-warning" id="tabScenario2" onclick="switchScenario('responsive')">
+                <span class="sim-dot"></span>
+                <span data-i18n="tabScenario2Title">Caregiver Assist (Responsive)</span>
+              </button>
+              <button class="sim-btn is-critical active" id="tabScenario3" onclick="switchScenario('silent')">
+                <span class="sim-dot"></span>
+                <span data-i18n="tabScenario3Title">911 CAD Dispatch (Silent)</span>
+              </button>
+              <button class="sim-reset-btn" onclick="switchScenario('false_alarm')" title="Reset to Safe Baseline">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. TOP 4 KPI CARDS -->
+          <div class="kpi-metrics-grid">
+            <!-- KPI 1: Safety Status -->
+            <div class="kpi-card is-critical" id="kpiSafetyStatus">
+              <div class="kpi-header">
+                <span class="kpi-label">Safety Assessment</span>
+                <div class="kpi-icon-wrap">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="kpiSafetyValue">CRITICAL 911 CAD DISPATCH</span>
+              </div>
+              <div class="kpi-subtext" id="kpiSafetySub">
+                Nocturnal bathroom fall • Unresponsive
+              </div>
+            </div>
+
+            <!-- KPI 2: Active Incidents -->
+            <div class="kpi-card" id="kpiActiveIncidents">
+              <div class="kpi-header">
+                <span class="kpi-label">Active Incidents</span>
+                <div class="kpi-icon-wrap">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="kpiIncidentsValue">1 Critical Emergency</span>
+              </div>
+              <div class="kpi-subtext" id="kpiIncidentsSub">
+                Priority 1 Trauma Protocol • EMS Medic-14 en route
+              </div>
+            </div>
+
+            <!-- KPI 3: Sensor Network Status -->
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Sensor Telemetry</span>
+                <div class="kpi-icon-wrap" style="color: var(--color-safe);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                    <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+                    <circle cx="12" cy="20" r="1"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value">4/4 Pods Online</span>
+              </div>
+              <div class="kpi-subtext">
+                60GHz mmWave + BLE 5.3 + Vision Mesh
+              </div>
+            </div>
+
+            <!-- KPI 4: Telemetry Latency SLA -->
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Inference Latency SLA</span>
+                <div class="kpi-icon-wrap" style="color: var(--accent-teal);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value-row">
+                <span class="kpi-value">18.4 ms</span>
+              </div>
+              <div class="kpi-subtext">
+                Sub-500ms voice guarantee • Updated 12s ago
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. PRIMARY INCIDENT COMMAND PANEL -->
+          <section class="primary-incident-card is-critical" id="primaryIncidentCard">
+            <div class="incident-card-topbar">
+              <div class="incident-title-block">
+                <div class="incident-meta-chips">
+                  <span class="incident-id-chip" id="incidentIdChip">INC-20261019-88192</span>
+                  <span class="incident-time-stamp" id="incidentTimestamp">02:14:22 UTC (18s ago)</span>
+                </div>
+                <h1 class="incident-headline" id="incidentHeadline">Unresponsive Fall Event — Bathroom (Wet Tiles)</h1>
+                <p class="incident-summary-sub" id="incidentSummarySub">
+                  Nocturnal bathroom fall at 2:14 AM. Eleanor is silent. Smart door lock UNLOCKED for medics.
+                </p>
+              </div>
+
+              <span class="incident-risk-badge badge-critical" id="incidentRiskBadge">CRITICAL • 94% CONFIDENCE</span>
+            </div>
+
+            <!-- Evidence Matrix -->
+            <div class="incident-details-grid">
+              <div class="incident-detail-cell">
+                <span class="detail-cell-label">Post-Fall Movement</span>
+                <span class="detail-cell-value" id="detailCellMovement">Zero Ambulation</span>
+                <span class="detail-cell-sub">Motionless on floor (Acute Hazard)</span>
+              </div>
+              <div class="incident-detail-cell">
+                <span class="detail-cell-label">Voice Verification</span>
+                <span class="detail-cell-value" id="detailCellVerification">Unresponsive</span>
+                <span class="detail-cell-sub">20s Acoustic Timeout Expired</span>
+              </div>
+              <div class="incident-detail-cell">
+                <span class="detail-cell-label">Escalation State</span>
+                <span class="detail-cell-value" id="detailCellEscalation">Boston EMS Dispatched</span>
+                <span class="detail-cell-sub">Medic-14 en route (ETA 4 min)</span>
+              </div>
+              <div class="incident-detail-cell">
+                <span class="detail-cell-label">Smart Deadbolt Lock</span>
+                <span class="detail-cell-value" id="detailCellDoor" style="color: var(--color-critical);">UNLOCKED FOR 911</span>
+                <span class="detail-cell-sub">CAD Access PIN: 8492</span>
+              </div>
+            </div>
+
+            <!-- Caregiver Action Buttons -->
+            <div class="incident-actions-bar">
+              <div class="action-buttons-group">
+                <button class="btn-action-primary" onclick="switchView('monitoring')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 7l-7 5 7 5V7z"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                  </svg>
+                  <span>Open Live Camera & Radar</span>
+                </button>
+                <button class="btn-action-secondary" onclick="playSonVoiceMemo()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                  </svg>
+                  <span>Echo Show Drop-In Call</span>
+                </button>
+                <button class="btn-action-secondary" onclick="copyEmergencyPacket()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                  <span>Copy CAD Packet JSON</span>
+                </button>
+                <button class="btn-action-secondary" onclick="openVideoDemoModal()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="5 3 19 12 5 21 5 3"/>
+                  </svg>
+                  <span>Watch Demo Reel</span>
+                </button>
+              </div>
+
+              <div>
+                <button class="btn-action-secondary" id="btnPlayStory" onclick="playStepByStepStory()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="5 3 19 12 5 21 5 3"/>
+                  </svg>
+                  <span>Play Story Walkthrough Animation</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. EXPLAINABLE AI PANEL ("Aegis CARE Intelligence") -->
+          <section class="care-intelligence-card">
+            <div class="section-header-row">
+              <div class="section-title-wrap">
+                <div class="section-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="section-heading">Aegis CARE Intelligence — Multimodal Decision Chain</h2>
+                  <p class="section-subheading">Explainable evidence progression: Sensor telemetry &rarr; Baseline context &rarr; Voice verification &rarr; CAD dispatch</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Evidence Stepper Grid -->
+            <div class="evidence-stepper-flow">
+              <div class="stepper-node">
+                <div class="stepper-node-header">
+                  <span class="stepper-step-num">STEP 01</span>
+                  <span class="stepper-type-chip chip-measured" id="stepperChip1">MEASURED</span>
+                </div>
+                <div class="stepper-node-title" id="stepperTitle1">Kinematic Drop</div>
+                <div class="stepper-node-desc" id="stepperDesc1">Ceiling 60GHz radar & camera detect sudden downward fall in Bathroom.</div>
+              </div>
+
+              <div class="stepper-node">
+                <div class="stepper-node-header">
+                  <span class="stepper-step-num">STEP 02</span>
+                  <span class="stepper-type-chip chip-measured" id="stepperChip2">MEASURED</span>
+                </div>
+                <div class="stepper-node-title" id="stepperTitle2">Acute Tachycardia</div>
+                <div class="stepper-node-desc" id="stepperDesc2">Apple Watch biometrics spike to 138 BPM; accelerometer zero motion.</div>
+              </div>
+
+              <div class="stepper-node">
+                <div class="stepper-node-header">
+                  <span class="stepper-step-num">STEP 03</span>
+                  <span class="stepper-type-chip chip-context" id="stepperChip3">CONTEXT</span>
+                </div>
+                <div class="stepper-node-title" id="stepperTitle3">Wet Tile Hazard</div>
+                <div class="stepper-node-desc" id="stepperDesc3">Moisture sensor active (Wet Floor); nocturnal ambient light 15 Lux.</div>
+              </div>
+
+              <div class="stepper-node">
+                <div class="stepper-node-header">
+                  <span class="stepper-step-num">STEP 04</span>
+                  <span class="stepper-type-chip chip-inferred" id="stepperChip4">INFERRED</span>
+                </div>
+                <div class="stepper-node-title" id="stepperTitle4">Severe Baseline Anomaly</div>
+                <div class="stepper-node-desc" id="stepperDesc4">Nocturnal schedule deviation (+82% from historical sleep profile).</div>
+              </div>
+
+              <div class="stepper-node">
+                <div class="stepper-node-header">
+                  <span class="stepper-step-num">STEP 05</span>
+                  <span class="stepper-type-chip chip-measured" id="stepperChip5">MEASURED</span>
+                </div>
+                <div class="stepper-node-title" id="stepperTitle5">Acoustic Silence</div>
+                <div class="stepper-node-desc" id="stepperDesc5">Echo Show check-in expires after 20 seconds with zero verbal response.</div>
+              </div>
+
+              <div class="stepper-node">
+                <div class="stepper-node-header">
+                  <span class="stepper-step-num">STEP 06</span>
+                  <span class="stepper-type-chip chip-decision" id="stepperChip6">DECISION</span>
+                </div>
+                <div class="stepper-node-title" id="stepperTitle6">Triage: 911 CAD Dispatch</div>
+                <div class="stepper-node-desc" id="stepperDesc6">Critical Risk (0.94). Auto-transmits CAD packet & unlocks front door.</div>
+              </div>
+            </div>
+
+            <!-- Collapsible Developer Diagnostic Accordion -->
+            <div class="dev-accordion-wrap">
+              <div class="dev-accordion-header" onclick="toggleDevJson()">
+                <span>Inspect Raw AI Inference & MCP Context Payload (JSON)</span>
+                <span id="devJsonIcon" style="transition: transform 0.2s;">&#9660;</span>
+              </div>
+              <pre class="dev-accordion-content" id="devJsonPayload">
+{
+  "service": "Aegis Ambient Care MCP Server",
+  "version": "2.4.0",
+  "incident_id": "INC-20261019-88192",
+  "evaluated_at": "2026-10-19T02:14:22.408Z",
+  "risk_score": 0.94,
+  "confidence": 0.94,
+  "triage_state": "CRITICAL",
+  "evidence": {
+    "vision_pose": { "keypoints_detected": 17, "torso_angle": 88.4, "floor_proximity": 0.98 },
+    "radar_60ghz": { "presence": true, "motion_variance": 0.02, "breathing_rate": 22 },
+    "apple_watch_vitals": { "heart_rate": 138, "tachycardia_flag": true, "spo2": 97 },
+    "ambient_hazards": { "wet_floor": true, "lux": 15, "room_temp": 21.2 }
+  },
+  "escalation_dispatch": {
+    "cad_agency": "EMS-CAD-MA-02108",
+    "unit": "Medic-14",
+    "door_unlocked": true,
+    "entry_pin": 8492
+  }
+}
+              </pre>
+            </div>
+          </section>
+
+          <!-- 5. MULTIMODAL SENSOR CARDS (4-CARD GRID) -->
+          <div class="sensor-cards-grid">
+            <!-- Card 1: Vision & Fall Detection -->
+            <div class="sensor-card">
+              <div class="sensor-card-header">
+                <div class="sensor-title-row">
+                  <div class="sensor-icon" style="color: var(--accent-teal);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M23 7l-7 5 7 5V7z"/>
+                      <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                    </svg>
+                  </div>
+                  <div class="sensor-name-group">
+                    <span class="sensor-name">Edge Camera & Radar</span>
+                    <span class="sensor-channel">CAM-01 Bathroom</span>
+                  </div>
+                </div>
+                <span class="sensor-status-badge status-alert">FALL DETECTED</span>
+              </div>
+              <div class="sensor-metric-display">
+                <span class="sensor-main-reading">YOLOv8-Pose 30 FPS</span>
+                <span class="sensor-explanation-sub">17 keypoints tracked. Sudden downward velocity on wet floor.</span>
+              </div>
+              <div class="sensor-footer">
+                <span>Latency: 14ms</span>
+                <span>Signal: 98% (Wi-Fi 6)</span>
+              </div>
+            </div>
+
+            <!-- Card 2: Wearable Vitals -->
+            <div class="sensor-card">
+              <div class="sensor-card-header">
+                <div class="sensor-title-row">
+                  <div class="sensor-icon" style="color: var(--color-critical);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                  </div>
+                  <div class="sensor-name-group">
+                    <span class="sensor-name">Wearable Biometrics</span>
+                    <span class="sensor-channel">Apple Watch Ultra (BLE)</span>
+                  </div>
+                </div>
+                <span class="sensor-status-badge status-alert" id="sensorBadgeWearable">CRITICAL SURGE</span>
+              </div>
+              <div class="sensor-metric-display">
+                <span class="sensor-main-reading" id="sensorValWearable" style="color: var(--color-critical);">138 BPM</span>
+                <span class="sensor-explanation-sub" id="sensorSubWearable">Acute tachycardia surge (+91% over baseline 72 BPM). Zero movement.</span>
+              </div>
+              <div class="sensor-footer">
+                <span>Battery: 84%</span>
+                <span>SpO2: 97% &bull; Skin Temp: 36.4°C</span>
+              </div>
+            </div>
+
+            <!-- Card 3: Environmental Hazards -->
+            <div class="sensor-card">
+              <div class="sensor-card-header">
+                <div class="sensor-title-row">
+                  <div class="sensor-icon" style="color: var(--color-warning);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                    </svg>
+                  </div>
+                  <div class="sensor-name-group">
+                    <span class="sensor-name">Environmental Hazards</span>
+                    <span class="sensor-channel">Bathroom Sensor Pod</span>
+                  </div>
+                </div>
+                <span class="sensor-status-badge status-warning">WET TILE HAZARD</span>
+              </div>
+              <div class="sensor-metric-display">
+                <span class="sensor-main-reading">Moisture Active &bull; 15 Lux</span>
+                <span class="sensor-explanation-sub">High moisture on floor tiles combined with nocturnal darkness.</span>
+              </div>
+              <div class="sensor-footer">
+                <span>Temp: 21.2°C</span>
+                <span>Humidity: 78%</span>
+              </div>
+            </div>
+
+            <!-- Card 4: Voice Verification -->
+            <div class="sensor-card">
+              <div class="sensor-card-header">
+                <div class="sensor-title-row">
+                  <div class="sensor-icon" style="color: var(--accent-teal);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                      <line x1="12" y1="19" x2="12" y2="23"/>
+                      <line x1="8" y1="23" x2="16" y2="23"/>
+                    </svg>
+                  </div>
+                  <div class="sensor-name-group">
+                    <span class="sensor-name">Conversational Voice AI</span>
+                    <span class="sensor-channel">Echo Show 15 Terminal</span>
+                  </div>
+                </div>
+                <span class="sensor-status-badge status-alert">TIMEOUT (20S)</span>
+              </div>
+              <div class="sensor-metric-display">
+                <span class="sensor-main-reading">Zero Response</span>
+                <span class="sensor-explanation-sub">No verbal response detected for 20 seconds. Presumed unconscious.</span>
+              </div>
+              <div class="sensor-footer">
+                <span>Mic Array: 8-ch beamforming</span>
+                <span>Acoustic SNR: 32 dB</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. ROOM TELEMETRY & SPATIAL DIGITAL TWIN -->
+          <div class="telemetry-layout-grid">
+            <!-- Cinema Camera Card -->
+            <section class="cinema-camera-card">
+              <div class="cinema-header">
+                <div class="cinema-title-group">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-teal)" stroke-width="2">
+                    <path d="M23 7l-7 5 7 5V7z"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                  </svg>
+                  <strong id="camHeaderTitle" style="font-size: 0.90rem; color: var(--text-primary);">Live Camera & Radar Feed: Bathroom</strong>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <button class="btn-action-secondary" id="btnToggle3DMode" onclick="toggleMain3DMode()" style="padding: 4px 10px; font-size: 0.74rem;">
+                    3D Digital Twin View
+                  </button>
+                  <span class="live-rec-badge">
+                    <span class="sim-dot" style="background: currentColor;"></span>
+                    <span>LIVE 30 FPS</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="canvas-viewport-frame">
+                <canvas id="cameraCanvas"></canvas>
+                <canvas id="threeDCanvas"></canvas>
+                <div class="camera-hud-badge-bottom">
+                  <span class="hud-chip" id="camHudPill">CAM-01 BATHROOM &bull; 1080p &bull; CEILING RADAR</span>
+                  <span class="hud-chip" id="hudDetectionTag" style="background: rgba(220, 38, 38, 0.9); font-weight: 700;">FALL DETECTED &bull; CONF: 94%</span>
+                </div>
+              </div>
+
+              <div class="cinema-footer">
+                <span>Edge Model: <strong>YOLOv8n-pose &bull; 17 Keypoints</strong></span>
+                <span>Sensor Fusion: <strong>60GHz mmWave Micro-Radar</strong></span>
+              </div>
+            </section>
+
+            <!-- Room Status Grid -->
+            <section class="rooms-spatial-panel">
+              <div class="section-header-row">
+                <div>
+                  <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary);">Apartment Spatial Overview</h3>
+                  <p style="font-size: 0.74rem; color: var(--text-secondary);">Click any room tile to focus camera and telemetry stream:</p>
+                </div>
+              </div>
+
+              <div class="rooms-interactive-grid">
+                <!-- Bathroom -->
+                <div class="room-tile alert-active is-selected" id="tileBathroom" onclick="selectRoomTile('bathroom')">
+                  <div class="room-tile-header">
+                    <span class="room-tile-name" data-i18n="bathroom">Bathroom</span>
+                    <span class="room-presence-badge" id="tagBathroom">Eleanor Here</span>
+                  </div>
+                  <div class="room-tile-telemetry">
+                    <span>Wet Tile Sensor Active</span> &bull; 
+                    <span>15 Lux</span>
+                  </div>
+                </div>
+
+                <!-- Living Room -->
+                <div class="room-tile" id="tileLiving" onclick="selectRoomTile('living')">
+                  <div class="room-tile-header">
+                    <span class="room-tile-name" data-i18n="livingRoom">Living Room</span>
+                    <span class="room-presence-badge" id="tagLiving" style="display: none;">Eleanor Here</span>
+                  </div>
+                  <div class="room-tile-telemetry">
+                    <span>Dry &bull; 380 Lux &bull; Echo Show 15</span>
+                  </div>
+                </div>
+
+                <!-- Kitchen -->
+                <div class="room-tile" id="tileKitchen" onclick="selectRoomTile('kitchen')">
+                  <div class="room-tile-header">
+                    <span class="room-tile-name" data-i18n="kitchen">Kitchen</span>
+                    <span class="room-presence-badge" id="tagKitchen" style="display: none;">Eleanor Here</span>
+                  </div>
+                  <div class="room-tile-telemetry">
+                    <span>Dry &bull; 21°C &bull; Radar Pod</span>
+                  </div>
+                </div>
+
+                <!-- Bedroom -->
+                <div class="room-tile" id="tileBedroom" onclick="selectRoomTile('bedroom')">
+                  <div class="room-tile-header">
+                    <span class="room-tile-name" data-i18n="bedroom">Bedroom</span>
+                    <span class="room-presence-badge" id="tagBedroom" style="display: none;">Eleanor Here</span>
+                  </div>
+                  <div class="room-tile-telemetry">
+                    <span>Rest Zone &bull; 2 Lux &bull; Quiet</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="font-size: 0.76rem; color: var(--text-secondary); line-height: 1.45; background: var(--bg-elevated); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                <strong>Privacy-First Ambient Radar:</strong> 60GHz ceiling radar sensors provide 24/7 presence, fall detection, and respiration monitoring with 100% optical privacy.
+              </div>
+            </section>
+          </div>
+
+          <!-- 7. INCIDENT AUDIT TIMELINE -->
+          <section class="timeline-card">
+            <div class="section-header-row">
+              <div class="section-title-wrap">
+                <div class="section-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 14 14"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">Chronological Incident Audit Trail</h3>
+                  <p style="font-size: 0.76rem; color: var(--text-secondary);">Immutable chronological log for caregivers and emergency responders:</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="timeline-list" id="incidentTimelineList">
+              <div class="timeline-entry is-critical">
+                <div class="timeline-node-dot"></div>
+                <div class="timeline-header-line">
+                  <span class="timeline-timestamp">02:14:22 UTC</span>
+                  <span class="timeline-actor-chip">EMS_CAD</span>
+                  <span class="timeline-title">Direct 911 CAD Escalation Dispatched</span>
+                </div>
+                <p class="timeline-body-text">
+                  Dispatched Priority-1 Emergency Packet to Boston EMS CAD. Dispatch ID: CAD-BOS-88192. Units: Medic-14. Front door smart lock UNLOCKED (PIN: 8492).
+                </p>
+              </div>
+
+              <div class="timeline-entry is-warning">
+                <div class="timeline-node-dot"></div>
+                <div class="timeline-header-line">
+                  <span class="timeline-timestamp">02:14:02 UTC</span>
+                  <span class="timeline-actor-chip">VOICE_AI</span>
+                  <span class="timeline-title">Echo Show 15 Wellness Check Timed Out</span>
+                </div>
+                <p class="timeline-body-text">
+                  Initiated conversational check-in: <em>"Eleanor, are you okay?"</em> Zero acoustic response detected during 20-second window. Risk escalated to CRITICAL.
+                </p>
+              </div>
+
+              <div class="timeline-entry is-warning">
+                <div class="timeline-node-dot"></div>
+                <div class="timeline-header-line">
+                  <span class="timeline-timestamp">02:13:58 UTC</span>
+                  <span class="timeline-actor-chip">RISK_ENGINE</span>
+                  <span class="timeline-title">Multimodal Risk Assessed: HIGH</span>
+                </div>
+                <p class="timeline-body-text">
+                  Aegis fused sudden fall drop in Bathroom with Apple Watch tachycardia surge (138 BPM) and wet floor hazard. Initiated immediate conversational check-in.
+                </p>
+              </div>
+
+              <div class="timeline-entry is-safe">
+                <div class="timeline-node-dot"></div>
+                <div class="timeline-header-line">
+                  <span class="timeline-timestamp">02:13:57 UTC</span>
+                  <span class="timeline-actor-chip">VISION_RADAR</span>
+                  <span class="timeline-title">Sudden Fall Motion Ingested</span>
+                </div>
+                <p class="timeline-body-text">
+                  CAM-01 detected downward velocity drop in Bathroom with 94% confidence. Post-event movement: NONE (motionless on floor).
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 8. EMERGENCY CONTEXT PACKET SUMMARY -->
+          <section class="emergency-packet-card">
+            <div class="section-header-row">
+              <div class="section-title-wrap">
+                <div class="section-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                    <polyline points="2 17 12 22 22 17"/>
+                    <polyline points="2 12 12 17 22 12"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">Emergency Context Packet (CAD Summary)</h3>
+                  <p style="font-size: 0.76rem; color: var(--text-secondary);">Formatted clinical telemetry transmitted to Boston EMS CAD First Responders</p>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 8px;">
+                <button class="btn-action-secondary" onclick="copyEmergencyPacket()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                  <span>Copy JSON</span>
+                </button>
+                <button class="btn-action-primary" onclick="downloadEmergencyPacket()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  <span>Download Summary (.txt)</span>
+                </button>
+              </div>
+            </div>
+
+            <pre class="packet-json-preview" id="cadSummaryBlock">
+{
+  "packet_id": "CAD-BOS-88192",
+  "patient_name": "Eleanor Vance (Age 79)",
+  "location": "Beacon Hill, Unit 4B, Boston MA",
+  "triage_priority": "PRIORITY-1 CRITICAL",
+  "event_type": "Nocturnal Fall on Wet Tiles",
+  "post_fall_vitals": { "heart_rate": "138 BPM", "mobility": "Zero Ambulation", "spo2": "97%" },
+  "voice_response": "Unresponsive (20s Acoustic Silence)",
+  "smart_door_status": "UNLOCKED FOR FIRST RESPONDERS (PIN: 8492)",
+  "medical_alerts": "Mild osteoporosis, penicillin allergy, DNR on file"
+}
+            </pre>
+          </section>
+
+        </section>
+
+        <!-- ==================================================================
+             VIEW 2: LIVE MONITORING (Vision, Floorplan & Conversational Hub)
+             ================================================================== -->
+        <section class="view-panel" id="viewMonitoring">
+          <div class="voice-terminal-grid">
+            <!-- Echo Show Terminal -->
+            <div class="care-intelligence-card">
+              <div class="section-header-row">
+                <div class="section-title-wrap">
+                  <div class="section-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"/>
+                      <polygon points="10 8 16 12 10 16 10 8"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">Amazon Echo Show 15 Conversational Terminal</h3>
+                    <p style="font-size: 0.76rem; color: var(--text-secondary);">Ambient voice check-in and acoustic wellness state machine:</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dialog-container">
+                <div class="dialog-bubble alexa">
+                  <span class="dialog-bubble-label" data-i18n="alexaAsks">Alexa Voice Prompt:</span>
+                  <p class="dialog-bubble-text" id="dialogAlexaText">
+                    "Eleanor, this is Aegis. I noticed a fall in the bathroom. Are you okay? Please tell me if you need help."
+                  </p>
+                </div>
+
+                <div class="dialog-bubble senior">
+                  <span class="dialog-bubble-label" data-i18n="seniorReply">Eleanor's Acoustic Response:</span>
+                  <p class="dialog-bubble-text" id="dialogSeniorText">
+                    <em>&lt;No response for 20 seconds &bull; Presumed unconscious&gt;</em>
+                  </p>
+                </div>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Simulate Verbal Response:</span>
+                <div class="voice-choices-strip">
+                  <button class="btn-choice choice-ok" onclick="userAnswer('ok')">
+                    <span data-i18n="btnImOk">"I'm okay" (Safe)</span>
+                  </button>
+                  <button class="btn-choice choice-help" onclick="userAnswer('help')">
+                    <span data-i18n="btnHelpMe">"Help me!" (Distress)</span>
+                  </button>
+                  <button class="btn-choice choice-silent" onclick="userAnswer('timeout')">
+                    <span data-i18n="btnSilent">&lt;Silence / 20s Timeout&gt;</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Voice Notes Audio Player -->
+            <div class="care-intelligence-card">
+              <div class="section-header-row">
+                <div class="section-title-wrap">
+                  <div class="section-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">Acoustic Speech & Voice Memos</h3>
+                    <p style="font-size: 0.76rem; color: var(--text-secondary);">Listen to synthesized text-to-speech audio logs:</p>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="voicenote-card">
+                  <div class="voicenote-top">
+                    <span class="voicenote-speaker">Echo Show 15 (Alexa Prompt)</span>
+                    <span class="voicenote-duration">0:06</span>
+                  </div>
+                  <p class="voicenote-quote">"Eleanor, this is Aegis. I noticed a fall in the bathroom. Are you okay?"</p>
+                  <button class="btn-play-voicenote" id="btnPlayAlexaVoice" onclick="playAlexaVoiceNote()">
+                    Listen to Alexa Voice Note
+                  </button>
+                </div>
+
+                <div class="voicenote-card">
+                  <div class="voicenote-top">
+                    <span class="voicenote-speaker">Eleanor Vance (Patient Mic)</span>
+                    <span class="voicenote-duration">0:04</span>
+                  </div>
+                  <p class="voicenote-quote" id="quoteSeniorVoice">"No response for 20 seconds. Presumed unconscious."</p>
+                  <button class="btn-play-voicenote" id="btnPlaySeniorVoice" onclick="playSeniorVoiceNote()">
+                    Listen to Eleanor's Voice Reply
+                  </button>
+                </div>
+
+                <div class="voicenote-card">
+                  <div class="voicenote-top">
+                    <span class="voicenote-speaker">David Vance (Son &bull; Guardian Call)</span>
+                    <span class="voicenote-duration">0:08</span>
+                  </div>
+                  <p class="voicenote-quote">"Mom! This is David. Aegis just alerted me on Alexa. I'm rushing over right now!"</p>
+                  <button class="btn-play-voicenote" onclick="playSonVoiceMemo()">
+                    Listen to Son David's Voice Memo
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 3: INCIDENTS LOG
+             ================================================================== -->
+        <section class="view-panel" id="viewIncidents">
+          <div class="timeline-card">
+            <div class="section-header-row">
+              <div>
+                <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">Incident Records & Audit Log</h2>
+                <p style="font-size: 0.78rem; color: var(--text-secondary);">Historical and active safety event database:</p>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="btn-action-secondary" onclick="showToast('Filtered to active incidents')">Active Only</button>
+                <button class="btn-action-secondary" onclick="showToast('Showing all resolved historical incidents')">All Records</button>
+              </div>
+            </div>
+
+            <div style="background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
+                <thead>
+                  <tr style="border-bottom: 1px solid var(--border-subtle); color: var(--text-muted); background: var(--bg-surface);">
+                    <th style="padding: 12px 16px;">Incident ID</th>
+                    <th style="padding: 12px 16px;">Timestamp</th>
+                    <th style="padding: 12px 16px;">Event & Location</th>
+                    <th style="padding: 12px 16px;">Severity</th>
+                    <th style="padding: 12px 16px;">Status</th>
+                    <th style="padding: 12px 16px;">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom: 1px solid var(--border-subtle);">
+                    <td style="padding: 12px 16px; font-family: var(--font-mono); font-weight: 600;">INC-20261019-88192</td>
+                    <td style="padding: 12px 16px; color: var(--text-secondary);">02:14:22 UTC</td>
+                    <td style="padding: 12px 16px;">Nocturnal Fall &bull; Bathroom</td>
+                    <td style="padding: 12px 16px;"><span class="sensor-status-badge status-alert">CRITICAL (94%)</span></td>
+                    <td style="padding: 12px 16px;"><span class="status-indicator-pill is-live">CAD Dispatched</span></td>
+                    <td style="padding: 12px 16px;"><button class="btn-action-secondary" style="padding: 4px 8px; font-size: 0.72rem;" onclick="copyEmergencyPacket()">Packet</button></td>
+                  </tr>
+                  <tr style="border-bottom: 1px solid var(--border-subtle);">
+                    <td style="padding: 12px 16px; font-family: var(--font-mono); font-weight: 600;">INC-20261019-48210</td>
+                    <td style="padding: 12px 16px; color: var(--text-secondary);">10:14:15 UTC</td>
+                    <td style="padding: 12px 16px;">Assisted Slip &bull; Kitchen</td>
+                    <td style="padding: 12px 16px;"><span class="sensor-status-badge status-warning">HIGH (78%)</span></td>
+                    <td style="padding: 12px 16px;"><span class="status-indicator-pill">Caregiver Alert</span></td>
+                    <td style="padding: 12px 16px;"><button class="btn-action-secondary" style="padding: 4px 8px; font-size: 0.72rem;" onclick="showToast('Caregiver call memo inspected')">Details</button></td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 12px 16px; font-family: var(--font-mono); font-weight: 600;">INC-20261019-20412</td>
+                    <td style="padding: 12px 16px; color: var(--text-secondary);">14:22:04 UTC</td>
+                    <td style="padding: 12px 16px;">Dropped Glasses &bull; Living Room</td>
+                    <td style="padding: 12px 16px;"><span class="sensor-status-badge status-ok">LOW (12%)</span></td>
+                    <td style="padding: 12px 16px;"><span class="status-indicator-pill is-live">Resolved Safe</span></td>
+                    <td style="padding: 12px 16px;"><button class="btn-action-secondary" style="padding: 4px 8px; font-size: 0.72rem;" onclick="showToast('False alarm confirmation reviewed')">Log</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 4: SENSOR NETWORK
+             ================================================================== -->
+        <section class="view-panel" id="viewSensors">
+          <div class="timeline-card">
+            <div class="section-header-row">
+              <div>
+                <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">Ambient Sensor Network Architecture</h2>
+                <p style="font-size: 0.78rem; color: var(--text-secondary);">4 Telemetry Pods deployed across Beacon Hill Unit 4B:</p>
+              </div>
+            </div>
+
+            <div class="sensor-cards-grid">
+              <div class="sensor-card">
+                <div class="sensor-card-header">
+                  <span class="sensor-name">POD-01 (Bathroom)</span>
+                  <span class="sensor-status-badge status-ok">ONLINE</span>
+                </div>
+                <div class="sensor-metric-display">
+                  <span class="sensor-main-reading">60GHz mmWave + Optical</span>
+                  <span class="sensor-explanation-sub">Monitors fall kinematics, wet floor moisture, and ambient temperature.</span>
+                </div>
+                <div class="sensor-footer">
+                  <span>Ping: 12ms</span>
+                  <span>Firmware: v2.4.1</span>
+                </div>
+              </div>
+
+              <div class="sensor-card">
+                <div class="sensor-card-header">
+                  <span class="sensor-name">POD-02 (Kitchen)</span>
+                  <span class="sensor-status-badge status-ok">ONLINE</span>
+                </div>
+                <div class="sensor-metric-display">
+                  <span class="sensor-main-reading">Ceiling Radar + Stove Sensor</span>
+                  <span class="sensor-explanation-sub">Tracks heat variance, prolonged stationary posture, and slips.</span>
+                </div>
+                <div class="sensor-footer">
+                  <span>Ping: 14ms</span>
+                  <span>Firmware: v2.4.1</span>
+                </div>
+              </div>
+
+              <div class="sensor-card">
+                <div class="sensor-card-header">
+                  <span class="sensor-name">POD-03 (Living Room)</span>
+                  <span class="sensor-status-badge status-ok">ONLINE</span>
+                </div>
+                <div class="sensor-metric-display">
+                  <span class="sensor-main-reading">Echo Show 15 + BLE Hub</span>
+                  <span class="sensor-explanation-sub">Acoustic speech recognition, Apple Watch BLE bridge, and Drop-In screen.</span>
+                </div>
+                <div class="sensor-footer">
+                  <span>Ping: 9ms</span>
+                  <span>Firmware: FireOS 8.1</span>
+                </div>
+              </div>
+
+              <div class="sensor-card">
+                <div class="sensor-card-header">
+                  <span class="sensor-name">POD-04 (Bedroom)</span>
+                  <span class="sensor-status-badge status-ok">ONLINE</span>
+                </div>
+                <div class="sensor-metric-display">
+                  <span class="sensor-main-reading">Bed In-Bed Presence Radar</span>
+                  <span class="sensor-explanation-sub">Rest pattern baseline, sleep restlessness index, nocturnal exits.</span>
+                </div>
+                <div class="sensor-footer">
+                  <span>Ping: 16ms</span>
+                  <span>Firmware: v2.4.1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 5: CAREGIVERS
+             ================================================================== -->
+        <section class="view-panel" id="viewCaregivers">
+          <div class="timeline-card">
+            <div class="section-header-row">
+              <div>
+                <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">Family Guardian & Medical Care Circle</h2>
+                <p style="font-size: 0.78rem; color: var(--text-secondary);">Escalation priority hierarchy and verified contact channels:</p>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div class="sensor-card">
+                <div class="sensor-card-header">
+                  <div class="sensor-title-row">
+                    <div class="guardian-avatar">DV</div>
+                    <div>
+                      <div class="sensor-name">David Vance</div>
+                      <div class="sensor-channel">Son &bull; Primary Guardian (Priority 1)</div>
+                    </div>
+                  </div>
+                  <span class="sensor-status-badge status-ok">CONNECTED</span>
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
+                  <strong>Dispatch Channels:</strong><br>
+                  &bull; Echo Show 15 Drop-In Intercom (Active)<br>
+                  &bull; iOS / Android Guardian Push Notification<br>
+                  &bull; Automated SMS with Smart Door PIN (8492)
+                </div>
+                <div class="sensor-footer">
+                  <button class="btn-action-secondary" onclick="playSonVoiceMemo()">Test Intercom Ring</button>
+                  <span>Phone: (555) 019-2834</span>
+                </div>
+              </div>
+
+              <div class="sensor-card">
+                <div class="sensor-card-header">
+                  <div class="sensor-title-row">
+                    <div class="guardian-avatar" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">RC</div>
+                    <div>
+                      <div class="sensor-name">Dr. Robert Chen, MD</div>
+                      <div class="sensor-channel">Attending Geriatrician &bull; Mass General (Priority 2)</div>
+                    </div>
+                  </div>
+                  <span class="sensor-status-badge status-ok">ON FILE</span>
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
+                  <strong>Clinical Integration:</strong><br>
+                  &bull; Epic MyChart Ambulatory EHR Webhook<br>
+                  &bull; Monthly Mobility & Rest Trajectory Reports<br>
+                  &bull; Emergency CAD Packet Forwarding
+                </div>
+                <div class="sensor-footer">
+                  <button class="btn-action-secondary" onclick="showToast('Forwarded clinical telemetry dossier to Dr. Chen')">Send Telemetry</button>
+                  <span>Clinic: (617) 726-2000</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 6: EMERGENCY CONTEXT
+             ================================================================== -->
+        <section class="view-panel" id="viewEmergency">
+          <div class="emergency-packet-card">
+            <div class="section-header-row">
+              <div>
+                <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">Boston EMS 911 CAD Emergency Packet</h2>
+                <p style="font-size: 0.78rem; color: var(--text-secondary);">Direct CAD Agency Code: EMS-CAD-MA-02108 (Sub-500ms Transmission Guarantee)</p>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="btn-action-secondary" onclick="copyEmergencyPacket()">Copy JSON</button>
+                <button class="btn-action-primary" onclick="downloadEmergencyPacket()">Download Memo</button>
+              </div>
+            </div>
+
+            <div class="incident-details-grid">
+              <div class="incident-detail-cell">
+                <span class="detail-cell-label">CAD Incident Number</span>
+                <span class="detail-cell-value">BOS-2026-88192</span>
+                <span class="detail-cell-sub">Assigned Unit: Medic-14</span>
+              </div>
+              <div class="incident-detail-cell">
+                <span class="detail-cell-label">Smart Deadbolt State</span>
+                <span class="detail-cell-value" style="color: var(--color-critical);">UNLOCKED (PIN: 8492)</span>
+                <span class="detail-cell-sub">Auto-disengaged for first responders</span>
+              </div>
+              <div class="incident-detail-cell">
+                <span class="detail-cell-label">Patient Clinical Profile</span>
+                <span class="detail-cell-value">Eleanor Vance (Age 79)</span>
+                <span class="detail-cell-sub">Beacon Hill Unit 4B, Boston MA</span>
+              </div>
+              <div class="incident-detail-cell">
+                <span class="detail-cell-label">Medical Alerts On File</span>
+                <span class="detail-cell-value">Penicillin Allergy</span>
+                <span class="detail-cell-sub">Mild Osteoporosis &bull; DNR on File</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 7: SETTINGS
+             ================================================================== -->
+        <section class="view-panel" id="viewSettings">
+          <div class="timeline-card">
+            <div class="section-header-row">
+              <div>
+                <h2 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary);">Aegis Platform Configuration & MCP Settings</h2>
+                <p style="font-size: 0.78rem; color: var(--text-secondary);">Fine-tune detection thresholds, privacy modes, and latency budgets:</p>
+              </div>
+              <button class="btn-action-primary" onclick="showToast('Configuration settings saved successfully')">Save Preferences</button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 16px; font-size: 0.84rem;">
+              <div style="background: var(--bg-elevated); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                  <strong>Voice Prompt Silence Timeout Window</strong>
+                  <p style="font-size: 0.74rem; color: var(--text-secondary);">Duration Echo Show waits for senior verbal reply before triggering 911 CAD.</p>
+                </div>
+                <select class="lang-dropdown-select" style="width: 140px;">
+                  <option value="15">15 Seconds</option>
+                  <option value="20" selected>20 Seconds (Default)</option>
+                  <option value="30">30 Seconds</option>
+                </select>
+              </div>
+
+              <div style="background: var(--bg-elevated); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                  <strong>Privacy Mode (Radar Exclusivity)</strong>
+                  <p style="font-size: 0.74rem; color: var(--text-secondary);">Disable camera frame storage and use 100% 60GHz mmWave radar point-clouds.</p>
+                </div>
+                <input type="checkbox" checked style="width: 20px; height: 20px; accent-color: var(--accent-teal);">
+              </div>
+
+              <div style="background: var(--bg-elevated); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                  <strong>Automatic Smart Deadbolt Unlock for 911</strong>
+                  <p style="font-size: 0.74rem; color: var(--text-secondary);">Auto-unlock front door deadbolt when Priority 1 CAD is dispatched.</p>
+                </div>
+                <input type="checkbox" checked style="width: 20px; height: 20px; accent-color: var(--accent-teal);">
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
     </div>
-
-    <!-- ======================================================================
-         TAB 3: VOICE AI & CONVERSATIONAL HUB (Echo Show 15 Check-In)
-         ====================================================================== -->
-    <div class="tab-content-panel" id="panelVoice">
-      <div class="two-col-grid">
-        <!-- Alexa Conversational Terminal -->
-        <section class="content-card">
-          <div class="card-header-bar">
-            <span style="display: flex; align-items: center; gap: 8px;">
-              <span class="alexa-halo-ring"></span>
-              <span>Amazon Echo Show 15 Conversational Terminal</span>
-            </span>
-            <div class="soundwave-box">
-              <span class="soundwave-bar"></span>
-              <span class="soundwave-bar"></span>
-              <span class="soundwave-bar"></span>
-              <span class="soundwave-bar"></span>
-            </div>
-          </div>
-
-          <div class="dialog-container">
-            <div class="bubble alexa">
-              <div class="label" data-i18n="alexaAsks">Alexa Voice Prompt:</div>
-              <div id="dialogAlexaText">
-                "Eleanor, this is Aegis. I noticed a fall in the bathroom. Are you okay? Please tell me if you need help."
-              </div>
-            </div>
-
-            <div class="bubble senior" id="dialogSeniorBubble">
-              <div class="label" data-i18n="seniorReply">Eleanor's Acoustic Response:</div>
-              <div id="dialogSeniorText">
-                <em>&lt;No response for 20 seconds &bull; Presumed unconscious&gt;</em>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 8px;" data-i18n="answerForMom">
-              Test Voice State Transitions:
-            </div>
-            <div class="interactive-buttons">
-              <button class="btn-choice choice-ok" onclick="userAnswer('ok')">
-                <span data-i18n="btnImOk">"I'm okay" (Safe)</span>
-              </button>
-              <button class="btn-choice choice-help" onclick="userAnswer('help')">
-                <span data-i18n="btnHelpMe">"Help me!" (Distress)</span>
-              </button>
-              <button class="btn-choice choice-silent" onclick="userAnswer('timeout')">
-                <span data-i18n="btnSilent">&lt;Silence / 20s&gt;</span>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Voice Notes & Audio Transcripts -->
-        <section class="content-card">
-          <div class="card-header-bar">
-            <span>Voice Notes Audio Player</span>
-            <span style="font-size: 0.76rem; color: var(--accent-blue); font-weight: 700;">Click to Listen</span>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 12px;">
-            <!-- Note 1 -->
-            <div class="voicenote-player-card">
-              <div class="voicenote-meta">
-                <div class="voicenote-speaker">Echo Show 15 (Alexa)</div>
-                <div class="voicenote-time">0:06 &bull; Audio Active</div>
-              </div>
-              <div class="voicenote-quote">
-                "Eleanor, this is Aegis. I noticed a fall in the bathroom. Are you okay?"
-              </div>
-              <button class="btn-play-voicenote" id="btnPlayAlexaVoice" onclick="playAlexaVoiceNote()">
-                Listen to Alexa Voice Note
-              </button>
-            </div>
-
-            <!-- Note 2 -->
-            <div class="voicenote-player-card">
-              <div class="voicenote-meta">
-                <div class="voicenote-speaker">Eleanor Vance (Patient)</div>
-                <div class="voicenote-time">0:04 &bull; In-Room Mic</div>
-              </div>
-              <div class="voicenote-quote" id="quoteSeniorVoice">
-                "No response for 20 seconds. Presumed unconscious."
-              </div>
-              <button class="btn-play-voicenote" id="btnPlaySeniorVoice" onclick="playSeniorVoiceNote()">
-                Listen to Eleanor's Voice Reply
-              </button>
-            </div>
-
-            <!-- Note 3 -->
-            <div class="voicenote-player-card">
-              <div class="voicenote-meta">
-                <div class="voicenote-speaker">David Vance (Son &bull; Guardian)</div>
-                <div class="voicenote-time">0:08 &bull; Phone Drop-In</div>
-              </div>
-              <div class="voicenote-quote">
-                "Mom! This is David. Aegis just alerted me on Alexa. I'm rushing over right now!"
-              </div>
-              <button class="btn-play-voicenote" onclick="playSonVoiceMemo()">
-                Listen to Son David's Voice Memo
-              </button>
-            </div>
-          </div>
-        </section>
-      </div>
-    </div>
-
-    <!-- ======================================================================
-         TAB 4: 911 CAD & CAREGIVER DISPATCH
-         ====================================================================== -->
-    <div class="tab-content-panel" id="panelDispatch">
-      <div class="two-col-grid">
-        <!-- 911 CAD Emergency Packet -->
-        <section class="content-card">
-          <div class="card-header-bar">
-            <span>Boston EMS 911 CAD Incident Packet</span>
-            <span style="font-size: 0.74rem; font-family: var(--font-mono); color: var(--accent-red);">CODE: RED-911</span>
-          </div>
-
-          <div style="background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.3); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 14px;">
-            <div style="font-size: 0.88rem; font-weight: 800; color: #fff; margin-bottom: 6px;">
-              CAD Incident #BOS-2026-88192 &bull; Unit: Medic-14 Dispatched
-            </div>
-            <div style="font-size: 0.78rem; color: #cbd5e1; line-height: 1.45;">
-              Patient: Eleanor Vance (Age 79) &bull; Location: Beacon Hill, Unit 4B<br>
-              Triage: Nocturnal bathroom fall + tachycardia (138 BPM) + 20s voice timeout (unresponsive).<br>
-              Smart Entrance Lock: <strong>UNLOCKED FOR FIRST RESPONDERS (PIN: 8492)</strong>.
-            </div>
-          </div>
-
-          <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
-            <strong>Medical Notes on File:</strong> Mild osteoporosis, penicillin allergy, DNR on file. Priority trauma protocol active.
-          </div>
-        </section>
-
-        <!-- Caregiver Channel Status -->
-        <section class="content-card">
-          <div class="card-header-bar">
-            <span>Family Guardian Notification Hub</span>
-            <span style="font-size: 0.74rem; font-family: var(--font-mono); color: var(--accent-green);">DISPATCH ACTIVE</span>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 12px;">
-            <div style="background: var(--bg-card-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px;">
-              <div style="font-size: 0.84rem; font-weight: 700; color: #fff; margin-bottom: 2px;">
-                Channel 1: Echo Show 15 Drop-In Call
-              </div>
-              <div style="font-size: 0.76rem; color: var(--accent-green);">
-                &bull; Live two-way audio active to David Vance's smartphone
-              </div>
-            </div>
-
-            <div style="background: var(--bg-card-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px;">
-              <div style="font-size: 0.84rem; font-weight: 700; color: #fff; margin-bottom: 2px;">
-                Channel 2: High-Priority Push Notification
-              </div>
-              <div style="font-size: 0.76rem; color: var(--text-secondary);">
-                &bull; Delivered to iOS & Android Guardian App (02:14:34 UTC)
-              </div>
-            </div>
-
-            <div style="background: var(--bg-card-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px;">
-              <div style="font-size: 0.84rem; font-weight: 700; color: #fff; margin-bottom: 2px;">
-                Channel 3: Automated SMS Alert & GPS Link
-              </div>
-              <div style="font-size: 0.76rem; color: var(--text-secondary);">
-                &bull; Sent to +1-555-019-2834 with door PIN token 8492
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    </div>
-
   </div>
 
-  <!-- Operational Video Demo Modal -->
-  <div class="video-demo-modal" id="videoDemoModal">
-    <div class="video-demo-window">
-      <div class="video-demo-header">
-        <div class="video-demo-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2">
+  <!-- ======================================================================
+       OPERATIONAL VIDEO DEMO REEL MODAL
+       ====================================================================== -->
+  <div class="modal-backdrop-overlay" id="videoDemoModal">
+    <div class="modal-window-shell" style="max-width: 900px;">
+      <div class="modal-header-bar">
+        <div class="modal-title-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-teal)" stroke-width="2">
             <polygon points="23 7 16 12 23 17 23 7"/>
             <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
           </svg>
-          <span>Aegis Operational Video Demo Reel</span>
+          <span class="modal-title">Aegis Ambient Care &bull; Operational Video Demo Reel</span>
         </div>
         <button class="btn-close-modal" onclick="closeVideoDemoModal()">&times;</button>
       </div>
 
-      <div class="video-screen-container">
-        <canvas id="demoVideoCanvas"></canvas>
+      <div style="position: relative; width: 100%; height: 380px; background: #060913;">
+        <canvas id="demoVideoCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
       </div>
 
-      <div class="video-controls-bar">
-        <div class="video-scrub-row">
-          <button class="btn-luxury-primary" id="btnVideoPlayPause" onclick="videoReel.togglePlay()" style="padding: 6px 14px; font-size: 0.78rem;">
+      <div style="padding: 14px 20px; background: var(--bg-surface); border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button class="btn-action-primary" id="btnVideoPlayPause" onclick="videoReel.togglePlay()" style="padding: 6px 14px; font-size: 0.78rem;">
             Pause
           </button>
-          <button class="btn-luxury-secondary" id="btnVideoMute" onclick="videoReel.toggleMute()" style="padding: 6px 12px; font-size: 0.78rem;">
+          <button class="btn-action-secondary" id="btnVideoMute" onclick="videoReel.toggleMute()" style="padding: 6px 12px; font-size: 0.78rem;">
             Audio: ON
           </button>
-          <button class="btn-luxury-secondary" id="btnVideoTestAudio" onclick="window.voiceAudio.testAudio()" style="padding: 6px 12px; font-size: 0.78rem;">
+          <button class="btn-action-secondary" id="btnVideoTestAudio" onclick="window.voiceAudio.testAudio()" style="padding: 6px 12px; font-size: 0.78rem;">
             Test Sound
           </button>
-          <input type="range" id="videoProgressBar" class="video-progress-slider" min="0" max="100" value="0" oninput="videoReel.seek((this.value/100)*videoReel.duration)">
-          <div class="video-time-tag" id="videoTimeDisplay">00:00 / 00:50</div>
+          <input type="range" id="videoProgressBar" style="flex-grow: 1; accent-color: var(--accent-teal);" min="0" max="100" value="0" oninput="videoReel.seek((this.value/100)*videoReel.duration)">
+          <span id="videoTimeDisplay" style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary);">00:00 / 00:50</span>
         </div>
 
-        <div class="video-action-row">
-          <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-secondary); text-transform: uppercase;">Chapters:</div>
-          <div class="chapter-btn-strip">
-            <button class="btn-chapter" onclick="seekVideoToScene(0)">1. Setup</button>
-            <button class="btn-chapter" onclick="seekVideoToScene(1)">2. Fall Detected</button>
-            <button class="btn-chapter" onclick="seekVideoToScene(2)">3. Alexa Check-In</button>
-            <button class="btn-chapter" onclick="seekVideoToScene(3)">4. Son Alerted</button>
-            <button class="btn-chapter" onclick="seekVideoToScene(4)">5. 911 & Door Unlock</button>
-          </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span style="font-size: 0.70rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Chapters:</span>
+          <button class="btn-action-secondary" style="padding: 3px 8px; font-size: 0.72rem;" onclick="seekVideoToScene(0)">1. Setup</button>
+          <button class="btn-action-secondary" style="padding: 3px 8px; font-size: 0.72rem;" onclick="seekVideoToScene(1)">2. Fall Detected</button>
+          <button class="btn-action-secondary" style="padding: 3px 8px; font-size: 0.72rem;" onclick="seekVideoToScene(2)">3. Alexa Check-In</button>
+          <button class="btn-action-secondary" style="padding: 3px 8px; font-size: 0.72rem;" onclick="seekVideoToScene(3)">4. Son Alerted</button>
+          <button class="btn-action-secondary" style="padding: 3px 8px; font-size: 0.72rem;" onclick="seekVideoToScene(4)">5. 911 & Door Unlock</button>
         </div>
       </div>
 
-      <div class="video-subtitles-bar">
-        <div class="subtitles-text">
-          <strong id="videoCaptionTitle">1. Senior Living Alone</strong>
-          <p id="videoCaptionSub">Eleanor Vance (Age 79) lives independently in Beacon Hill Unit 4B with ambient radar monitoring.</p>
-        </div>
+      <div style="padding: 12px 20px; background: var(--bg-elevated); border-top: 1px solid var(--border-subtle); font-size: 0.80rem;">
+        <strong id="videoCaptionTitle" style="color: var(--accent-teal);">1. Senior Living Alone</strong>
+        <p id="videoCaptionSub" style="color: var(--text-secondary); margin-top: 2px;">
+          Eleanor Vance (Age 79) lives independently in Beacon Hill Unit 4B with ambient radar monitoring.
+        </p>
       </div>
     </div>
   </div>
 
-  <!-- Operation Guide Modal -->
-  <div class="modal-overlay" id="videoGuideModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <div class="modal-title">
-          <span>Aegis Ambient Care &bull; Operation Guide</span>
-        </div>
+  <!-- ======================================================================
+       OPERATION GUIDE MODAL
+       ====================================================================== -->
+  <div class="modal-backdrop-overlay" id="videoGuideModal">
+    <div class="modal-window-shell" style="max-width: 600px;">
+      <div class="modal-header-bar">
+        <span class="modal-title">Aegis Ambient Care &bull; System Guide</span>
         <button class="btn-close-modal" onclick="closeVideoGuideModal()">&times;</button>
       </div>
-
-      <div class="guide-step-list">
-        <div class="guide-step-item">
-          <div class="guide-step-badge">Tab 1</div>
-          <div class="guide-step-text">
-            <strong>Overview & Health Vitals:</strong>
-            <p>1-glance senior safety status, Apple Watch activity rings, and live door lock deadbolt state.</p>
-          </div>
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 14px; font-size: 0.84rem; color: var(--text-secondary);">
+        <p><strong>Calm by default. Alert when it matters. Intelligent at every step.</strong></p>
+        <div>
+          <strong style="color: var(--text-primary);">1. Overview Dashboard:</strong> 1-glance safety assessment, active incident priority triage, and Apple Watch vitals.
         </div>
-        <div class="guide-step-item">
-          <div class="guide-step-badge">Tab 2</div>
-          <div class="guide-step-text">
-            <strong>Live Vision & Digital Twin Floorplan:</strong>
-            <p>Real-time edge camera with YOLO pose estimation skeleton and interactive 4-room apartment layout.</p>
-          </div>
+        <div>
+          <strong style="color: var(--text-primary);">2. Explainable AI:</strong> 6-step multi-sensor fusion chain linking kinematic edge detection with personal baseline deviation.
         </div>
-        <div class="guide-step-item">
-          <div class="guide-step-badge">Tab 3</div>
-          <div class="guide-step-text">
-            <strong>Voice AI Conversational Terminal:</strong>
-            <p>Echo Show 15 state machine dialog stream with voice notes player and interactive utterance simulator.</p>
-          </div>
+        <div>
+          <strong style="color: var(--text-primary);">3. 3D Digital Twin:</strong> Click "3D Digital Twin View" to inspect Eleanor's apartment in full 360° WebGL.
         </div>
-        <div class="guide-step-item">
-          <div class="guide-step-badge">Tab 4</div>
-          <div class="guide-step-text">
-            <strong>911 CAD & Caregiver Dispatch:</strong>
-            <p>Computer-Aided Dispatch clinical emergency packet with smart lock PIN token 8492.</p>
-          </div>
+        <div>
+          <strong style="color: var(--text-primary);">4. 911 CAD Integration:</strong> Sub-500ms emergency packet compilation with auto-disengagement of front door smart deadbolt.
         </div>
       </div>
-
-      <div style="padding: 0 20px 20px 20px; text-align: center;">
-        <button class="btn-luxury-primary" style="width: 100%; justify-content: center;" onclick="openVideoDemoModal(); closeVideoGuideModal();">
-          Launch Video Demo Reel
-        </button>
+      <div style="padding: 14px 20px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end;">
+        <button class="btn-action-primary" onclick="closeVideoGuideModal()">Got it</button>
       </div>
     </div>
   </div>
 
-  <div class="toast-area" id="toastContainer"></div>
+  <!-- TOAST FEEDBACK CONTAINER -->
+  <div class="toast-container-area" id="toastContainer"></div>
 
+  <!-- APPLICATION SCRIPTS -->
   <script src="/static/three.min.js"></script>
-  <script src="/static/i18n.js?v=6.0"></script>
-  <script src="/static/voice_audio.js?v=6.0"></script>
-  <script src="/static/camera_sim.js?v=6.0"></script>
-  <script src="/static/video_reel.js?v=6.0"></script>
-  <script src="/static/dashboard.js?v=6.0"></script>
+  <script src="/static/i18n.js?v=7.0"></script>
+  <script src="/static/voice_audio.js?v=7.0"></script>
+  <script src="/static/camera_sim.js?v=7.0"></script>
+  <script src="/static/video_reel.js?v=7.0"></script>
+  <script src="/static/dashboard.js?v=7.0"></script>
 </body>
 </html>

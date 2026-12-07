@@ -1,16 +1,21 @@
 /**
- * Aegis Ambient Care - Intuitive & User-Friendly Story Dashboard
+ * Aegis Ambient Care — Production AI Healthcare Monitoring Dashboard
  * Amazon Developer Hackathon 2026
  * 
- * Provides instant 1-click interactive scenarios and clear step-by-step
- * storytelling that anyone can understand immediately.
+ * "Calm by default. Alert when it matters. Intelligent at every step."
  */
 
-// Global State
+// ---------------------------------------------------------------------------
+// Global Application State
+// ---------------------------------------------------------------------------
 let currentScenario = "silent";
+let currentView = "overview";
+let currentThemeMode = "system"; // 'dark', 'light', 'system'
 let isPlayingAnimation = false;
+let is3DModeActive = false;
+let main3DTwin = null;
 
-// Audio Chime Generator via Web Audio API (Zero external assets needed)
+// Audio Chime Generator via Web Audio API (Zero external asset dependency)
 function playChime(type = "info") {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -41,7 +46,7 @@ function playChime(type = "info") {
       osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + dur);
     }
 
-    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + dur);
 
     osc.connect(gain);
@@ -53,299 +58,409 @@ function playChime(type = "info") {
   }
 }
 
-// Toast Notifications
+// Toast Feedback Notification
 function showToast(message) {
   const container = document.getElementById("toastContainer");
   if (!container) return;
   const toast = document.createElement("div");
-  toast.className = "toast-pill";
+  toast.className = "toast-pill-alert";
   toast.innerHTML = message;
   container.appendChild(toast);
 
   setTimeout(() => {
     toast.style.opacity = "0";
-    toast.style.transition = "all 0.3s";
+    toast.style.transition = "all 0.3s ease";
     setTimeout(() => toast.remove(), 300);
   }, 3500);
 }
 
 // ---------------------------------------------------------------------------
-// Scenario Data Model
+// THEME MANAGEMENT SYSTEM (Dark, Light, System)
+// ---------------------------------------------------------------------------
+function initTheme() {
+  const saved = localStorage.getItem("aegis_theme") || "system";
+  setTheme(saved, false);
+
+  // Listen to OS system color scheme change
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+    if (currentThemeMode === "system") {
+      const resolved = e.matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", resolved);
+    }
+  });
+}
+
+function setTheme(mode, showNotification = true) {
+  currentThemeMode = mode;
+  localStorage.setItem("aegis_theme", mode);
+
+  let resolved = mode;
+  if (mode === "system") {
+    resolved = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  document.documentElement.setAttribute("data-theme", resolved);
+  document.documentElement.setAttribute("data-theme-setting", mode);
+
+  // Update switcher button active states
+  const btnLight = document.getElementById("btnThemeLight");
+  const btnSystem = document.getElementById("btnThemeSystem");
+  const btnDark = document.getElementById("btnThemeDark");
+
+  if (btnLight) btnLight.classList.toggle("is-active", mode === "light");
+  if (btnSystem) btnSystem.classList.toggle("is-active", mode === "system");
+  if (btnDark) btnDark.classList.toggle("is-active", mode === "dark");
+
+  if (showNotification) {
+    showToast(`Theme switched to <strong>${capitalize(mode)} Mode</strong>`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SIDEBAR & WORKSPACE NAVIGATION
+// ---------------------------------------------------------------------------
+function toggleSidebar() {
+  const sidebar = document.getElementById("appSidebar");
+  if (!sidebar) return;
+  sidebar.classList.toggle("is-collapsed");
+  const isCollapsed = sidebar.classList.contains("is-collapsed");
+  localStorage.setItem("aegis_sidebar_collapsed", isCollapsed ? "true" : "false");
+
+  // Trigger resize on canvas/Three.js
+  setTimeout(() => {
+    window.dispatchEvent(new Event("resize"));
+  }, 230);
+}
+
+function toggleMobileMenu() {
+  const sidebar = document.getElementById("appSidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  if (!sidebar) return;
+  sidebar.classList.toggle("is-mobile-open");
+  if (backdrop) {
+    backdrop.style.display = sidebar.classList.contains("is-mobile-open") ? "block" : "none";
+  }
+}
+
+function closeMobileMenu() {
+  const sidebar = document.getElementById("appSidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  if (sidebar) sidebar.classList.remove("is-mobile-open");
+  if (backdrop) backdrop.style.display = "none";
+}
+
+function switchView(viewName) {
+  playChime("info");
+  currentView = viewName;
+
+  // Views list
+  const views = ["overview", "monitoring", "incidents", "sensors", "caregivers", "emergency", "settings"];
+
+  views.forEach((v) => {
+    const navBtn = document.getElementById(`navItem${capitalize(v)}`);
+    const viewPanel = document.getElementById(`view${capitalize(v)}`);
+
+    if (navBtn) {
+      navBtn.classList.toggle("is-active", v === viewName);
+    }
+    if (viewPanel) {
+      viewPanel.classList.toggle("is-active", v === viewName);
+    }
+  });
+
+  // Update topbar breadcrumb active label
+  const breadcrumbEl = document.getElementById("breadcrumbActive");
+  if (breadcrumbEl) {
+    const titles = {
+      overview: "Overview & Safety Telemetry",
+      monitoring: "Live Vision & Digital Twin",
+      incidents: "Incident History & Audit Trail",
+      sensors: "Multimodal Sensor Network",
+      caregivers: "Family Guardian & Dispatch Hub",
+      emergency: "Emergency Context & 911 CAD",
+      settings: "Care Thresholds & MCP Config"
+    };
+    breadcrumbEl.textContent = titles[viewName] || capitalize(viewName);
+  }
+
+  // Trigger camera resize if switching to monitoring or overview
+  if ((viewName === "monitoring" || viewName === "overview") && window.cameraSim) {
+    setTimeout(() => {
+      window.cameraSim.resizeCanvas();
+    }, 60);
+  }
+
+  closeMobileMenu();
+}
+
+// ---------------------------------------------------------------------------
+// COMPREHENSIVE SCENARIO DATA REPOSITORY
 // ---------------------------------------------------------------------------
 const SCENARIOS = {
   false_alarm: {
     key: "false_alarm",
-    badgeText: "🟢 ALL CLEAR & SAFE",
+    badgeText: "ALL CLEAR & SAFE",
+    severity: "safe",
+    safetyHeadline: "All Clear & Safe — Eleanor Resting",
+    safetySub: "Motion detected in Living Room. Verbal confirmation 'I am okay' verified.",
+    incidentCount: "0 Active Incidents",
+    incidentCountSub: "System passive monitoring active",
     room: "living",
-    roomName: "🛋️ Living Room",
-    floorplanSub: "Location: Living Room (Reading chair)",
+    roomName: "Living Room",
+    incident: {
+      id: "INC-20261019-20412",
+      title: "Routine Motion / Dropped Item (Living Room)",
+      time: "14:22:04 UTC (12 min ago)",
+      riskLevel: "LOW • 12% CONFIDENCE",
+      movement: "Normal Posture & Ambulation",
+      verification: "Confirmed Safe (Voice Check-In)",
+      escalation: "Standby — Zero Escalation Required",
+      doorLock: "SECURELY LOCKED",
+      doorSub: "Home is secure. Electronic deadbolt locked.",
+      nextAction: "Passive monitoring maintained. Zero intervention."
+    },
     vitals: {
       hr: "72 BPM",
-      hrSub: "Normal resting rhythm",
-      hrColor: "var(--neon-green)",
+      hrSub: "Normal resting rhythm (Baseline: 70 BPM)",
       move: "Active",
-      moveSub: "Normal posture & motion",
-      moveColor: "var(--neon-green)"
+      moveSub: "Normal body mobility"
     },
-    door: {
-      icon: "🔒",
-      title: "Front Door Smart Lock: SECURELY LOCKED",
-      sub: "Home is safe. Eleanor is resting comfortably.",
-      color: "var(--neon-green)"
-    },
+    stepper: [
+      { step: "01", type: "measured", title: "Motion Detected", desc: "Living Room radar captures localized movement near armchair." },
+      { step: "02", type: "measured", title: "Stable Biometrics", desc: "Apple Watch confirms heart rate 72 BPM, normal sinusoidal rhythm." },
+      { step: "03", type: "context", title: "Environmental Baseline", desc: "Dry floor, normal ambient light (380 Lux), daytime context." },
+      { step: "04", type: "inferred", title: "Negligible Deviation", desc: "Kinematics match routine retrieval of dropped reading glasses." },
+      { step: "05", type: "measured", title: "Verbal Confirmation", desc: "Alexa prompt: Eleanor confirms \"I'm okay, Alexa!\" within 3s." },
+      { step: "06", type: "decision", title: "Triage: False Alarm", desc: "Risk evaluated as LOW. Incident resolved automatically." }
+    ],
     dialog: {
-      alexa: '"Eleanor, this is Aegis. I noticed a sudden motion in the living room. Are you okay?"',
-      senior: '<strong>"I\'m okay, Alexa! I just dropped my reading glasses."</strong>',
-      seniorQuote: '"I\'m okay, Alexa! I just dropped my reading glasses."'
+      alexa: "\"Eleanor, this is Aegis. I noticed a sudden motion in the living room. Are you okay?\"",
+      senior: "<strong>\"I'm okay, Alexa! I just dropped my reading glasses.\"</strong>",
+      seniorQuote: "\"I'm okay, Alexa! I just dropped my reading glasses.\""
     },
-    outcomes: {
-      sarahTitle: "Son David Vance (Admin)",
-      sarahDesc: "🟢 Notification: False alarm confirmed by Eleanor",
-      sarahBorder: "rgba(16, 185, 129, 0.4)",
-      emsTitle: "Boston EMS 911 Dispatch",
-      emsDesc: "⚪ Standby &bull; No dispatch required",
-      emsBorder: "rgba(255, 255, 255, 0.08)"
+    cadPacket: {
+      incidentId: "INC-20261019-20412",
+      triagePriority: "LOW / CLEARED",
+      status: "RESOLVED",
+      units: "None (Cleared)",
+      doorPin: "8492 (Armed / Locked)",
+      caregiverNotified: "David Vance (False alarm log recorded)"
     }
   },
 
   responsive: {
     key: "responsive",
-    badgeText: "🟡 CAREGIVER ASSIST",
+    badgeText: "CAREGIVER ASSIST REQUIRED",
+    severity: "warning",
+    safetyHeadline: "Caregiver Assist Active — Son David Connected",
+    safetySub: "Eleanor slipped in Kitchen and requested help. Son alerted on Alexa Drop-In.",
+    incidentCount: "1 Active Alert",
+    incidentCountSub: "Caregiver attended • Non-critical assistance",
     room: "kitchen",
-    roomName: "🍳 Kitchen",
-    floorplanSub: "Location: Kitchen (Near breakfast bar)",
+    roomName: "Kitchen",
+    incident: {
+      id: "INC-20261019-48210",
+      title: "Assisted Fall Event — Kitchen Tile Floor",
+      time: "10:14:15 UTC (3 min ago)",
+      riskLevel: "HIGH • 78% CONFIDENCE",
+      movement: "Low Mobility / Sitting on Floor",
+      verification: "Verbal Distress (\"Help me, I slipped\")",
+      escalation: "Caregiver Alerted (Echo Drop-In + SMS)",
+      doorLock: "LOCKED (Son has entry PIN: 8492)",
+      doorSub: "Smart lock ready to auto-unlock when David approaches.",
+      nextAction: "Son David communicating via Echo Show. Assistance en route."
+    },
     vitals: {
       hr: "104 BPM",
-      hrSub: "Elevated (Distress)",
-      hrColor: "var(--neon-amber)",
+      hrSub: "Elevated tachycardia (+48% surge)",
       move: "Sitting",
-      moveSub: "Low movement near floor",
-      moveColor: "var(--neon-amber)"
+      moveSub: "Low movement near breakfast bar"
     },
-    door: {
-      icon: "🔒",
-      title: "Front Door Smart Lock: LOCKED (Son has PIN)",
-      sub: "Son David notified. Smart lock ready to auto-unlock on arrival.",
-      color: "var(--neon-amber)"
-    },
+    stepper: [
+      { step: "01", type: "measured", title: "Drop Kinematics", desc: "Kitchen camera & radar register rapid downward acceleration." },
+      { step: "02", type: "measured", title: "Elevated Biometrics", desc: "Apple Watch captures 104 BPM spike; body remains seated on floor." },
+      { step: "03", type: "context", title: "Kitchen Context", desc: "Dry tile surface, morning lighting (280 Lux), breakfast hour." },
+      { step: "04", type: "inferred", title: "Moderate Baseline Drift", desc: "Posture deviation flags prolonged floor contact (>45 seconds)." },
+      { step: "05", type: "measured", title: "Verbal Distress Reply", desc: "Senior replies: \"Help me, Alexa! I slipped and hurt my wrist.\"" },
+      { step: "06", type: "decision", title: "Triage: Caregiver Hub", desc: "High Risk. Dispatches Echo Show Drop-In call & SMS to son David." }
+    ],
     dialog: {
-      alexa: '"Eleanor, this is Aegis. I noticed a fall in the kitchen. Are you okay? Please tell me if you need help."',
-      senior: '<strong>"Help me, Alexa! I slipped and hurt my wrist, I can\'t get up!"</strong>',
-      seniorQuote: '"Help me, Alexa! I slipped and hurt my wrist, I can\'t get up!"'
+      alexa: "\"Eleanor, this is Aegis. I noticed a fall in the kitchen. Are you okay? Please tell me if you need help.\"",
+      senior: "<strong>\"Help me, Alexa! I slipped and hurt my wrist, I can't get up!\"</strong>",
+      seniorQuote: "\"Help me, Alexa! I slipped and hurt my wrist, I can't get up!\""
     },
-    outcomes: {
-      sarahTitle: "Son David Vance (Admin)",
-      sarahDesc: "📱 Echo Drop-In Connected & Live Voice Audio",
-      sarahBorder: "rgba(245, 158, 11, 0.5)",
-      emsTitle: "Boston EMS 911 Dispatch",
-      emsDesc: "🟡 Standby &bull; Family caregiver attending call",
-      emsBorder: "rgba(245, 158, 11, 0.2)"
+    cadPacket: {
+      incidentId: "INC-20261019-48210",
+      triagePriority: "HIGH (CAREGIVER ATTENDING)",
+      status: "ESCALATED_CAREGIVER",
+      units: "Family Standby (No 911 requested)",
+      doorPin: "8492 (Ready for family arrival)",
+      caregiverNotified: "David Vance (Live Echo Call Connected)"
     }
   },
 
   silent: {
     key: "silent",
-    badgeText: "🔴 EMERGENCY DISPATCH ACTIVE",
+    badgeText: "CRITICAL 911 CAD DISPATCH",
+    severity: "critical",
+    safetyHeadline: "Critical Emergency: Boston EMS 911 Dispatched",
+    safetySub: "Nocturnal bathroom fall at 2:14 AM. Eleanor is silent. Smart door UNLOCKED for medics.",
+    incidentCount: "1 Critical Emergency",
+    incidentCountSub: "Priority 1 Trauma Protocol • EMS Medic-14 en route",
     room: "bathroom",
-    roomName: "🚿 Bathroom",
-    floorplanSub: "Location: Bathroom (Wet tile floor)",
+    roomName: "Bathroom",
+    incident: {
+      id: "INC-20261019-88192",
+      title: "Unresponsive Fall Event — Bathroom (Wet Tiles)",
+      time: "02:14:22 UTC (18s ago)",
+      riskLevel: "CRITICAL • 94% CONFIDENCE",
+      movement: "Zero Ambulation • Motionless on Floor",
+      verification: "Unresponsive (20s Acoustic Timeout)",
+      escalation: "Boston EMS 911 CAD Dispatched (Medic-14, ETA 4 min)",
+      doorLock: "UNLOCKED FOR 911 FIRST RESPONDERS",
+      doorSub: "Smart Deadbolt disengaged. Entry PIN 8492 transmitted to CAD.",
+      nextAction: "First responders arriving. Son David notified on high-priority push."
+    },
     vitals: {
       hr: "138 BPM",
-      hrSub: "Acute tachycardia (Shock/Trauma)",
-      hrColor: "var(--neon-red)",
+      hrSub: "Acute tachycardia surge (+91% over baseline)",
       move: "None",
-      moveSub: "Motionless on floor",
-      moveColor: "var(--neon-red)"
+      moveSub: "Motionless on wet floor (Acute trauma risk)"
     },
-    door: {
-      icon: "🔓",
-      title: "Front Door Smart Lock: UNLOCKED FOR 911",
-      sub: "Auto-unlocked for Boston EMS First Responders (PIN: 8492)",
-      color: "var(--neon-red)"
-    },
+    stepper: [
+      { step: "01", type: "measured", title: "Kinematic Drop", desc: "Ceiling 60GHz radar & camera detect sudden downward fall in Bathroom." },
+      { step: "02", type: "measured", title: "Acute Tachycardia", desc: "Apple Watch biometrics spike to 138 BPM; accelerometer zero motion." },
+      { step: "03", type: "context", title: "Wet Tile Hazard", desc: "Moisture sensor active (Wet Floor); nocturnal ambient light 15 Lux." },
+      { step: "04", type: "inferred", title: "Severe Baseline Anomaly", desc: "Nocturnal schedule deviation (+82% from historical sleep profile)." },
+      { step: "05", type: "measured", title: "Acoustic Silence", desc: "Echo Show check-in expires after 20 seconds with zero verbal response." },
+      { step: "06", type: "decision", title: "Triage: 911 CAD Dispatch", desc: "Critical Risk (0.94). Auto-transmits CAD packet & unlocks front door." }
+    ],
     dialog: {
-      alexa: '"Eleanor, this is Aegis. I noticed a fall in the bathroom. Are you okay? Please tell me if you need help."',
-      senior: '<em>&lt;No verbal response for 20 seconds &bull; Presumed unconscious&gt;</em>',
-      seniorQuote: '"No response for 20 seconds. Presumed unconscious."'
+      alexa: "\"Eleanor, this is Aegis. I noticed a fall in the bathroom. Are you okay? Please tell me if you need help.\"",
+      senior: "<em>&lt;No response for 20 seconds &bull; Presumed unconscious&gt;</em>",
+      seniorQuote: "\"No response for 20 seconds. Presumed unconscious.\""
     },
-    outcomes: {
-      sarahTitle: "Son David Vance (Admin)",
-      sarahDesc: "🚨 Emergency Call Sent & 911 Dispatch Notification",
-      sarahBorder: "rgba(239, 68, 68, 0.5)",
-      emsTitle: "Boston EMS 911 Dispatch",
-      emsDesc: "🚑 Medic-14 Dispatched &bull; Door Unlocked &bull; ETA 4 mins",
-      emsBorder: "rgba(239, 68, 68, 0.6)"
+    cadPacket: {
+      incidentId: "INC-20261019-88192",
+      triagePriority: "PRIORITY-1 CRITICAL CAD",
+      status: "ESCALATED_CAD",
+      units: "Boston EMS Medic-14 (ETA 4 min)",
+      doorPin: "8492 (Smart Door UNLOCKED)",
+      caregiverNotified: "David Vance (Urgent Push & Automated Phone Call)"
     }
   }
 };
 
 // ---------------------------------------------------------------------------
-// Switch Scenario Logic
+// SCENARIO SWITCHING LOGIC (Updates All Views & Components)
 // ---------------------------------------------------------------------------
 function switchScenario(key) {
   const data = SCENARIOS[key];
   if (!data) return;
 
   currentScenario = key;
-  playChime(key === "false_alarm" ? "success" : (key === "responsive" ? "warning" : "alert"));
+  playChime(key === "false_alarm" ? "success" : key === "responsive" ? "warning" : "alert");
 
-  // 1. Update Scenario Pills
+  // 1. Update Scenario Buttons
   const tab1 = document.getElementById("tabScenario1");
   const tab2 = document.getElementById("tabScenario2");
   const tab3 = document.getElementById("tabScenario3");
-  if (tab1) tab1.className = "pill-scenario-btn btn-green" + (key === "false_alarm" ? " active" : "");
-  if (tab2) tab2.className = "pill-scenario-btn btn-amber" + (key === "responsive" ? " active" : "");
-  if (tab3) tab3.className = "pill-scenario-btn btn-red" + (key === "silent" ? " active" : "");
 
-  // 2. Update 1-Glance Hero Ribbon
-  const heroCard = document.getElementById("heroStatusCard");
-  const heroIcon = document.getElementById("heroStatusIcon");
-  const heroTitle = document.getElementById("heroStatusTitle");
-  const heroSub = document.getElementById("heroStatusSub");
+  if (tab1) tab1.classList.toggle("active", key === "false_alarm");
+  if (tab2) tab2.classList.toggle("active", key === "responsive");
+  if (tab3) tab3.classList.toggle("active", key === "silent");
 
-  if (heroCard && heroIcon && heroTitle && heroSub) {
-    if (key === "false_alarm") {
-      heroCard.className = "hero-ribbon is-safe";
-      heroIcon.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
-      heroTitle.textContent = "All Clear & Safe: Eleanor is Resting";
-      heroTitle.style.color = "var(--neon-green)";
-      heroSub.textContent = "Motion in Living Room. Answered 'I\\'m okay' to Alexa. No emergency.";
-    } else if (key === "responsive") {
-      heroCard.className = "hero-ribbon is-warning";
-      heroIcon.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
-      heroTitle.textContent = "Caregiver Alert: Son David Connected";
-      heroTitle.style.color = "var(--neon-amber)";
-      heroSub.textContent = "Eleanor slipped in Kitchen and requested help. Son David alerted on Alexa Drop-In.";
-    } else if (key === "silent") {
-      heroCard.className = "hero-ribbon is-critical";
-      heroIcon.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff3b57" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
-      heroTitle.textContent = "Emergency Action Active: Boston EMS 911 Dispatched";
-      heroTitle.style.color = "var(--neon-red)";
-      heroSub.textContent = "Bathroom fall at 2:14 AM. Eleanor is silent. Smart door lock is UNLOCKED for medics.";
-    }
+  // 2. Update Top KPI Cards
+  const kpiSafety = document.getElementById("kpiSafetyStatus");
+  const kpiSafetyVal = document.getElementById("kpiSafetyValue");
+  const kpiSafetySub = document.getElementById("kpiSafetySub");
+
+  if (kpiSafety && kpiSafetyVal && kpiSafetySub) {
+    kpiSafety.className = `kpi-card is-${data.severity}`;
+    kpiSafetyVal.textContent = data.badgeText;
+    kpiSafetySub.textContent = data.safetyHeadline;
   }
 
-  // 3. Animate Apple Health Activity Rings
-  const ringHr = document.getElementById("ringHrFill");
-  const ringMove = document.getElementById("ringMoveFill");
-  if (ringHr && ringMove) {
-    if (key === "false_alarm") {
-      ringHr.style.strokeDashoffset = "50";
-      ringHr.style.stroke = "var(--neon-green)";
-      ringMove.style.strokeDashoffset = "25";
-      ringMove.style.stroke = "var(--neon-green)";
-    } else if (key === "responsive") {
-      ringHr.style.strokeDashoffset = "32";
-      ringHr.style.stroke = "var(--neon-amber)";
-      ringMove.style.strokeDashoffset = "60";
-      ringMove.style.stroke = "var(--neon-amber)";
-    } else if (key === "silent") {
-      ringHr.style.strokeDashoffset = "10";
-      ringHr.style.stroke = "var(--neon-red)";
-      ringMove.style.strokeDashoffset = "95";
-      ringMove.style.stroke = "var(--neon-red)";
-    }
+  const kpiIncidentsVal = document.getElementById("kpiIncidentsValue");
+  const kpiIncidentsSub = document.getElementById("kpiIncidentsSub");
+  if (kpiIncidentsVal) kpiIncidentsVal.textContent = data.incidentCount;
+  if (kpiIncidentsSub) kpiIncidentsSub.textContent = data.incidentCountSub;
+
+  // 3. Update Primary Incident Panel
+  const incidentCard = document.getElementById("primaryIncidentCard");
+  const incidentIdEl = document.getElementById("incidentIdChip");
+  const incidentTimeEl = document.getElementById("incidentTimestamp");
+  const incidentHeadline = document.getElementById("incidentHeadline");
+  const incidentSub = document.getElementById("incidentSummarySub");
+  const incidentRiskBadge = document.getElementById("incidentRiskBadge");
+
+  if (incidentCard) incidentCard.className = `primary-incident-card is-${data.severity}`;
+  if (incidentIdEl) incidentIdEl.textContent = data.incident.id;
+  if (incidentTimeEl) incidentTimeEl.textContent = data.incident.time;
+  if (incidentHeadline) incidentHeadline.textContent = data.incident.title;
+  if (incidentSub) incidentSub.textContent = data.safetySub;
+
+  if (incidentRiskBadge) {
+    incidentRiskBadge.className = `incident-risk-badge badge-${data.severity}`;
+    incidentRiskBadge.textContent = data.incident.riskLevel;
   }
 
-  // 4. Update Floorplan & Room Tiles
-  const tileBath = document.getElementById("tileBathroom");
-  const tileLiv = document.getElementById("tileLiving");
-  const tileKit = document.getElementById("tileKitchen");
-  const tileBed = document.getElementById("tileBedroom");
+  // Update Detail Cells
+  const cellMovement = document.getElementById("detailCellMovement");
+  const cellVerification = document.getElementById("detailCellVerification");
+  const cellEscalation = document.getElementById("detailCellEscalation");
+  const cellDoor = document.getElementById("detailCellDoor");
 
-  const tagBath = document.getElementById("tagBathroom");
-  const tagLiv = document.getElementById("tagLiving");
-  const tagKit = document.getElementById("tagKitchen");
-  const tagBed = document.getElementById("tagBedroom");
+  if (cellMovement) cellMovement.textContent = data.incident.movement;
+  if (cellVerification) cellVerification.textContent = data.incident.verification;
+  if (cellEscalation) cellEscalation.textContent = data.incident.escalation;
+  if (cellDoor) cellDoor.textContent = data.incident.doorLock;
 
-  [tileBath, tileLiv, tileKit, tileBed].forEach(t => {
-    if (t) t.className = "room-visual-tile";
+  // 4. Update Aegis CARE Intelligence Stepper
+  data.stepper.forEach((st, idx) => {
+    const titleEl = document.getElementById(`stepperTitle${idx + 1}`);
+    const descEl = document.getElementById(`stepperDesc${idx + 1}`);
+    const chipEl = document.getElementById(`stepperChip${idx + 1}`);
+
+    if (titleEl) titleEl.textContent = st.title;
+    if (descEl) descEl.textContent = st.desc;
+    if (chipEl) {
+      chipEl.className = `stepper-type-chip chip-${st.type}`;
+      chipEl.textContent = st.type.toUpperCase();
+    }
   });
-  if (tagBath) tagBath.style.display = "none";
-  if (tagLiv) tagLiv.style.display = "none";
-  if (tagKit) tagKit.style.display = "none";
-  if (tagBed) tagBed.style.display = "none";
 
-  const camTitle = document.getElementById("camHeaderTitle");
-  const hudPill = document.getElementById("camHudPill");
-  const hudTag = document.getElementById("hudDetectionTag");
-
-  if (key === "silent") {
-    if (tileBath) tileBath.className = "room-visual-tile alert-active selected";
-    if (tagBath) tagBath.style.display = "inline-flex";
-    if (camTitle) camTitle.textContent = "Live Camera & Radar Feed: Bathroom";
-    if (hudPill) hudPill.textContent = "CAM-01 BATHROOM • 1080p • CEILING RADAR";
-    if (hudTag) {
-      hudTag.style.display = "block";
-      hudTag.textContent = "FALL DETECTED • CONF: 94%";
-      hudTag.style.background = "rgba(255, 59, 87, 0.9)";
-    }
-    if (window.cameraSim) {
-      window.cameraSim.setRoomAndState("bathroom", "critical");
-    }
-  } else if (key === "responsive") {
-    if (tileKit) tileKit.className = "room-visual-tile selected";
-    if (tagKit) tagKit.style.display = "inline-flex";
-    if (camTitle) camTitle.textContent = "Live Camera & Radar Feed: Kitchen";
-    if (hudPill) hudPill.textContent = "CAM-02 KITCHEN • 1080p • CEILING RADAR";
-    if (hudTag) {
-      hudTag.style.display = "block";
-      hudTag.textContent = "DISTRESS / SITTING (CONF: 89%)";
-      hudTag.style.background = "rgba(245, 158, 11, 0.9)";
-    }
-    if (window.cameraSim) {
-      window.cameraSim.setRoomAndState("kitchen", "warning");
-    }
-  } else if (key === "false_alarm") {
-    if (tileLiv) tileLiv.className = "room-visual-tile selected";
-    if (tagLiv) tagLiv.style.display = "inline-flex";
-    if (camTitle) camTitle.textContent = "Live Camera & Radar Feed: Living Room";
-    if (hudPill) hudPill.textContent = "CAM-03 LIVING ROOM • 1080p • CEILING RADAR";
-    if (hudTag) {
-      hudTag.style.display = "none";
-    }
-    if (window.cameraSim) {
-      window.cameraSim.setRoomAndState("living", "safe");
-    }
+  // Update Raw JSON in Collapsible Developer Accordion
+  const devJson = document.getElementById("devJsonPayload");
+  if (devJson) {
+    devJson.textContent = JSON.stringify({
+      incident_id: data.incident.id,
+      timestamp: new Date().toISOString(),
+      scenario: data.key,
+      risk_level: data.incident.riskLevel,
+      location: data.room,
+      vitals_telemetry: data.vitals,
+      voice_verification: data.incident.verification,
+      cad_packet_summary: data.cadPacket
+    }, null, 2);
   }
 
-  // 5. Update Door Lock
-  const doorIcon = document.getElementById("doorIcon");
-  const doorTitle = document.getElementById("doorTitle");
-  const doorSub = document.getElementById("doorSub");
+  // 5. Update Multimodal Sensor Cards
+  const valHr = document.getElementById("sensorValWearable");
+  const subHr = document.getElementById("sensorSubWearable");
+  if (valHr) valHr.textContent = data.vitals.hr;
+  if (subHr) subHr.textContent = data.vitals.hrSub;
 
-  if (doorIcon) {
-    if (key === "silent") {
-      doorIcon.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--neon-red)" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
-    } else {
-      doorIcon.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${data.door.color}" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
-    }
+  const badgeWearable = document.getElementById("sensorBadgeWearable");
+  if (badgeWearable) {
+    badgeWearable.className = `sensor-status-badge ${data.severity === "critical" ? "status-alert" : data.severity === "warning" ? "status-warning" : "status-ok"}`;
+    badgeWearable.textContent = data.severity === "critical" ? "CRITICAL SURGE" : data.severity === "warning" ? "ELEVATED" : "NORMAL";
   }
-  if (doorTitle) {
-    doorTitle.textContent = data.door.title;
-    doorTitle.style.color = data.door.color;
-  }
-  if (doorSub) doorSub.textContent = data.door.sub;
 
-  // 6. Update Vitals
-  const hr = document.getElementById("vitalsHR");
-  const hrSub = document.getElementById("vitalsHRSub");
-  const move = document.getElementById("vitalsMove");
-  const moveSub = document.getElementById("vitalsMoveSub");
+  // 6. Update Floorplan & Room Tiles
+  selectRoomTile(data.room, false);
 
-  if (hr) {
-    hr.textContent = data.vitals.hr;
-    hr.style.color = data.vitals.hrColor;
-  }
-  if (hrSub) hrSub.textContent = data.vitals.hrSub;
-
-  if (move) {
-    move.textContent = data.vitals.move;
-    move.style.color = data.vitals.moveColor;
-  }
-  if (moveSub) moveSub.textContent = data.vitals.moveSub;
-
-  // 7. Update Alexa & Eleanor Dialogue
+  // 7. Update Echo Show Dialogue
   const dAlexa = document.getElementById("dialogAlexaText");
   const dSenior = document.getElementById("dialogSeniorText");
   const qSenior = document.getElementById("quoteSeniorVoice");
@@ -354,62 +469,81 @@ function switchScenario(key) {
   if (dSenior) dSenior.innerHTML = data.dialog.senior;
   if (qSenior) qSenior.textContent = data.dialog.seniorQuote;
 
-  // 8. Update Caregiver & 911 Cards
-  const cardSarah = document.getElementById("cardSarah");
-  const titleSarah = document.getElementById("titleSarah");
-  const descSarah = document.getElementById("descSarah");
+  // 8. Update Emergency Packet & CAD Summary
+  const cadSummary = document.getElementById("cadSummaryBlock");
+  if (cadSummary) {
+    cadSummary.textContent = JSON.stringify(data.cadPacket, null, 2);
+  }
 
-  if (titleSarah) titleSarah.textContent = data.outcomes.sarahTitle;
-  if (descSarah) descSarah.innerHTML = data.outcomes.sarahDesc;
-  if (cardSarah) cardSarah.style.borderColor = data.outcomes.sarahBorder;
-
-  const cardEms = document.getElementById("cardEms");
-  const titleEms = document.getElementById("titleEms");
-  const descEms = document.getElementById("descEms");
-
-  if (titleEms) titleEms.textContent = data.outcomes.emsTitle;
-  if (descEms) descEms.innerHTML = data.outcomes.emsDesc;
-  if (cardEms) cardEms.style.borderColor = data.outcomes.emsBorder;
+  // 9. Update 3D Digital Twin if initialized
   if (main3DTwin) {
     main3DTwin.updateState(key);
   }
 
-  showToast(`Switched to <strong>${data.badgeText}</strong>`);
+  showToast(`Switched scenario to <strong>${data.badgeText}</strong>`);
 }
 
 // ---------------------------------------------------------------------------
-// Interactive Room Tile Selection (Click room to switch live camera feed)
+// INTERACTIVE ROOM SELECTION (Clicking Room switches live camera / 3D focus)
 // ---------------------------------------------------------------------------
-function selectRoomTile(roomName) {
-  playChime("info");
-  const tileBath = document.getElementById("tileBathroom");
-  const tileLiv = document.getElementById("tileLiving");
-  const tileKit = document.getElementById("tileKitchen");
-  const tileBed = document.getElementById("tileBedroom");
+function selectRoomTile(roomName, notify = true) {
+  const rooms = ["bathroom", "living", "kitchen", "bedroom"];
 
-  [tileBath, tileLiv, tileKit, tileBed].forEach(t => {
-    if (t) t.classList.remove("selected");
+  rooms.forEach((r) => {
+    const tile = document.getElementById(`tile${capitalize(r)}`);
+    const tag = document.getElementById(`tag${capitalize(r)}`);
+
+    if (tile) {
+      tile.classList.toggle("is-selected", r === roomName);
+      if (r === "bathroom" && currentScenario === "silent") {
+        tile.classList.add("alert-active");
+      } else if (r === "kitchen" && currentScenario === "responsive") {
+        tile.classList.add("alert-active");
+      } else {
+        tile.classList.remove("alert-active");
+      }
+    }
+    if (tag) {
+      tag.style.display = (r === roomName) ? "inline-flex" : "none";
+    }
   });
 
-  const mapName = roomName === "living" ? "Living" : (roomName === "bathroom" ? "Bathroom" : (roomName === "kitchen" ? "Kitchen" : "Bedroom"));
-  const targetTile = document.getElementById(`tile${mapName}`);
-  if (targetTile) targetTile.classList.add("selected");
-
+  // Update Camera Viewport Header & HUD
   const camTitle = document.getElementById("camHeaderTitle");
   const hudPill = document.getElementById("camHudPill");
+  const hudTag = document.getElementById("hudDetectionTag");
+
   if (camTitle) camTitle.textContent = `Live Camera & Radar Feed: ${capitalize(roomName)}`;
-  if (hudPill) hudPill.textContent = `CAM-${roomName === 'bathroom' ? '01' : (roomName === 'kitchen' ? '02' : '03')} ${roomName.toUpperCase()} • 1080p • CEILING RADAR`;
+  if (hudPill) {
+    hudPill.textContent = `CAM-${roomName === "bathroom" ? "01" : roomName === "kitchen" ? "02" : "03"} ${roomName.toUpperCase()} • 1080p • CEILING RADAR`;
+  }
+
+  if (hudTag) {
+    if (currentScenario === "silent" && roomName === "bathroom") {
+      hudTag.style.display = "inline-flex";
+      hudTag.textContent = "FALL DETECTED • CONF: 94%";
+      hudTag.style.background = "rgba(220, 38, 38, 0.9)";
+    } else if (currentScenario === "responsive" && roomName === "kitchen") {
+      hudTag.style.display = "inline-flex";
+      hudTag.textContent = "DISTRESS / SITTING (CONF: 89%)";
+      hudTag.style.background = "rgba(245, 158, 11, 0.9)";
+    } else {
+      hudTag.style.display = "none";
+    }
+  }
 
   if (window.cameraSim) {
-    const isRoomAlert = (currentScenario === 'silent' && roomName === 'bathroom') || (currentScenario === 'responsive' && roomName === 'kitchen');
-    window.cameraSim.setRoomAndState(roomName, isRoomAlert ? (currentScenario === 'silent' ? 'critical' : 'warning') : 'safe');
+    const isRoomAlert = (currentScenario === "silent" && roomName === "bathroom") || (currentScenario === "responsive" && roomName === "kitchen");
+    window.cameraSim.setRoomAndState(roomName, isRoomAlert ? (currentScenario === "silent" ? "critical" : "warning") : "safe");
   }
 
   if (main3DTwin) {
     main3DTwin.setRoomFocus(roomName);
   }
 
-  showToast(`Switched Camera View to <strong>${capitalize(roomName)}</strong>`);
+  if (notify) {
+    showToast(`Switched Camera View to <strong>${capitalize(roomName)}</strong>`);
+  }
 }
 
 function capitalize(s) {
@@ -418,27 +552,27 @@ function capitalize(s) {
 }
 
 // ---------------------------------------------------------------------------
-// Interactive User Voice Answer ("I'm okay", "Help me!", "<Silence>")
+// INTERACTIVE VOICE UTTERANCE SIMULATOR
 // ---------------------------------------------------------------------------
 function userAnswer(choice) {
   if (choice === "ok") {
     switchScenario("false_alarm");
-    showToast("🗣️ Eleanor replied: <em>\"I'm okay!\"</em> ➔ Alert cancelled.");
+    showToast("Eleanor verbally replied: <em>\"I'm okay!\"</em> — Alert cleared.");
     if (window.voiceAudio) {
       window.voiceAudio.playAlexaChime();
       setTimeout(() => {
         window.voiceAudio.speak("I'm okay, Alexa! I just dropped my glasses.", "senior");
-      }, 500);
+      }, 400);
     }
   } else if (choice === "help") {
     switchScenario("responsive");
-    showToast("🗣️ Eleanor replied: <em>\"Help me!\"</em> ➔ Son David alerted.");
+    showToast("Eleanor verbally replied: <em>\"Help me!\"</em> — Caregiver connected.");
     if (window.voiceAudio) {
       window.voiceAudio.speak("Help me, Alexa! I slipped and hurt my wrist, I can't get up!", "senior");
     }
   } else if (choice === "timeout") {
     switchScenario("silent");
-    showToast("⏱️ 20s Silence Elapsed ➔ Boston EMS 911 Dispatched!");
+    showToast("20-second timeout elapsed — Boston EMS 911 CAD dispatched!");
     if (window.voiceAudio) {
       window.voiceAudio.playEmergencyTone();
       setTimeout(() => {
@@ -449,7 +583,7 @@ function userAnswer(choice) {
 }
 
 // ---------------------------------------------------------------------------
-// Play Step-by-Step Story Animation
+// STEP-BY-STEP STORY ANIMATION WALKTHROUGH
 // ---------------------------------------------------------------------------
 async function playStepByStepStory() {
   if (isPlayingAnimation) return;
@@ -457,24 +591,24 @@ async function playStepByStepStory() {
 
   const btn = document.getElementById("btnPlayStory");
   if (btn) {
-    btn.textContent = "⏳ Playing Story...";
+    btn.textContent = "Playing Story...";
     btn.style.opacity = "0.7";
   }
 
-  // Step 1: Drop
+  // Step 1: Detect
   playChime("warning");
-  showToast("👁️ <strong>Step 1:</strong> Ambient Camera/Radar detects sudden drop in Bathroom.");
+  showToast("<strong>Step 1:</strong> Ambient Camera/Radar detects sudden drop in Bathroom.");
   selectRoomTile("bathroom");
   await sleep(1800);
 
-  // Step 2: Risk assessment
+  // Step 2: Risk Evaluation
   playChime("warning");
-  showToast("🧠 <strong>Step 2:</strong> Risk Engine checks wet tile + tachycardia (138 BPM) ➔ HIGH RISK.");
+  showToast("<strong>Step 2:</strong> Risk Engine fuses wet tile + tachycardia (138 BPM) -> HIGH RISK.");
   await sleep(1800);
 
-  // Step 3: Alexa Check-In
+  // Step 3: Alexa Voice Check-In
   playChime("info");
-  showToast("🎙️ <strong>Step 3:</strong> Alexa Echo Show speaks: <em>\"Eleanor, are you okay?\"</em>");
+  showToast("<strong>Step 3:</strong> Echo Show checks in: <em>\"Eleanor, are you okay?\"</em>");
   if (window.voiceAudio) {
     window.voiceAudio.playAlexaChime();
     setTimeout(() => {
@@ -485,56 +619,131 @@ async function playStepByStepStory() {
 
   // Step 4: Dispatch & Unlock
   playChime("alert");
-  showToast("🛡️ <strong>Step 4:</strong> 20s Silence. Boston EMS 911 dispatched, Front Door UNLOCKED.");
+  showToast("<strong>Step 4:</strong> 20s Silence. Boston EMS 911 Dispatched & Front Door UNLOCKED.");
   switchScenario("silent");
   await sleep(2000);
 
   if (btn) {
-    btn.textContent = "▶️ Play Story Walkthrough Animation";
+    btn.textContent = "Play Story Walkthrough Animation";
     btn.style.opacity = "1";
   }
   isPlayingAnimation = false;
 }
 
 function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // ---------------------------------------------------------------------------
-// Multi-View Tab Navigation (Overview, Vision & Floorplan, Voice AI, Dispatch)
+// DEVELOPER RAW JSON & ACCORDION
 // ---------------------------------------------------------------------------
-function switchTab(tabId) {
-  playChime("info");
-  const tabs = ['overview', 'vision', 'voice', 'dispatch'];
-  tabs.forEach(t => {
-    const btn = document.getElementById('tabBtn' + capitalize(t));
-    const panel = document.getElementById('panel' + capitalize(t));
-    if (btn) {
-      if (t === tabId) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
-    }
-    if (panel) {
-      if (t === tabId) {
-        panel.classList.add('active');
-      } else {
-        panel.classList.remove('active');
-      }
-    }
-  });
-
-  // If switched to vision tab, trigger camera canvas resize to fit viewport
-  if (tabId === 'vision' && window.cameraSim) {
-    setTimeout(() => {
-      window.cameraSim.resizeCanvas();
-    }, 60);
+function toggleDevJson() {
+  const panel = document.getElementById("devJsonPayload");
+  const icon = document.getElementById("devJsonIcon");
+  if (!panel) return;
+  panel.classList.toggle("is-open");
+  if (icon) {
+    icon.style.transform = panel.classList.contains("is-open") ? "rotate(180deg)" : "rotate(0deg)";
   }
 }
 
 // ---------------------------------------------------------------------------
-// User Session Management
+// EMERGENCY CONTEXT PACKET EXPORT & CLIPBOARD CONTROLS
+// ---------------------------------------------------------------------------
+function copyEmergencyPacket() {
+  const data = SCENARIOS[currentScenario];
+  const payload = JSON.stringify({
+    service: "Aegis Ambient Care CAD Integration",
+    version: "2.4.0",
+    hackathon: "Amazon Developer Hackathon 2026",
+    incident: data.incident,
+    patient: {
+      name: "Eleanor Vance",
+      age: 79,
+      residence: "Beacon Hill Unit 4B, Boston MA",
+      medical_notes: "Mild osteoporosis, penicillin allergy, DNR on file",
+      door_lock_pin: "8492"
+    },
+    sensor_evidence: {
+      location: data.room,
+      heart_rate: data.vitals.hr,
+      post_fall_movement: data.incident.movement,
+      voice_response: data.incident.verification
+    },
+    escalation_status: data.cadPacket
+  }, null, 2);
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(payload).then(() => {
+      showToast("Emergency Context Packet copied to clipboard!");
+    }).catch(() => {
+      showToast("Failed to copy automatically. Please select text manually.");
+    });
+  } else {
+    showToast("Clipboard API not available in this environment.");
+  }
+}
+
+function downloadEmergencyPacket() {
+  const data = SCENARIOS[currentScenario];
+  const textContent = `===============================================================
+AEGIS AMBIENT CARE — EMERGENCY DISPATCH CONTEXT SUMMARY
+Amazon Developer Hackathon 2026
+===============================================================
+Incident ID:       ${data.incident.id}
+Timestamp:         ${data.incident.time}
+Triage Severity:   ${data.incident.riskLevel}
+Patient:           Eleanor Vance (Age 79)
+Address:           Beacon Hill, Unit 4B, Boston MA
+Smart Door Lock:   ${data.incident.doorLock} (PIN: 8492)
+
+CLINICAL & SENSOR TELEMETRY:
+- Room Location:   ${capitalize(data.room)}
+- Heart Rate:      ${data.vitals.hr} (${data.vitals.hrSub})
+- Body Ambulation: ${data.incident.movement}
+- Voice Verification: ${data.incident.verification}
+
+DISPATCH & ESCALATION:
+- Action Status:   ${data.incident.escalation}
+- Units Dispatched: ${data.cadPacket.units}
+- Caregiver:       David Vance (Primary Guardian)
+
+Allergies on File: Penicillin
+Code Status:       DNR on file
+===============================================================`;
+
+  const blob = new Blob([textContent], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Aegis_CAD_Packet_${data.incident.id}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast("Downloaded clinical dispatch packet (.txt)");
+}
+
+// ---------------------------------------------------------------------------
+// NOTIFICATIONS POPOVER
+// ---------------------------------------------------------------------------
+function toggleNotifications() {
+  const popover = document.getElementById("notificationsPopover");
+  if (!popover) return;
+  popover.classList.toggle("is-open");
+}
+
+window.addEventListener("click", (e) => {
+  const popover = document.getElementById("notificationsPopover");
+  const bell = document.getElementById("btnNotifications");
+  if (popover && bell && !popover.contains(e.target) && !bell.contains(e.target)) {
+    popover.classList.remove("is-open");
+  }
+});
+
+// ---------------------------------------------------------------------------
+// USER SESSION MANAGEMENT
 // ---------------------------------------------------------------------------
 function initUserSession() {
   const sessionStr = localStorage.getItem("aegis_auth_user");
@@ -542,33 +751,23 @@ function initUserSession() {
   if (sessionStr) {
     try {
       user = JSON.parse(sessionStr);
-    } catch(e) {}
+    } catch (e) {}
   }
 
   if (!user) {
     user = {
       name: "David Vance (Son)",
       role: "Primary Guardian",
-      email: "david.vance@example.com",
-      avatar: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-      patient: "Eleanor Vance (Age 79)"
+      email: "david.vance@example.com"
     };
     localStorage.setItem("aegis_auth_user", JSON.stringify(user));
   }
 
   const nameEl = document.getElementById("userName");
   const roleEl = document.getElementById("userRole");
-  const avatarEl = document.getElementById("userAvatar");
 
-  if (nameEl) nameEl.textContent = user.name || "David Vance";
+  if (nameEl) nameEl.textContent = user.name || "David Vance (Son)";
   if (roleEl) roleEl.textContent = user.role || "Primary Guardian";
-  if (avatarEl) {
-    if (user.avatar && user.avatar.includes("<svg")) {
-      avatarEl.innerHTML = user.avatar;
-    } else {
-      avatarEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>`;
-    }
-  }
 }
 
 function logoutUser() {
@@ -577,44 +776,48 @@ function logoutUser() {
 }
 
 // ---------------------------------------------------------------------------
-// Video Guide Modal Functions
+// MODALS (Video Demo & Operation Guide)
 // ---------------------------------------------------------------------------
+function openVideoDemoModal() {
+  playChime("info");
+  const modal = document.getElementById("videoDemoModal");
+  if (modal) modal.classList.add("is-open");
+  if (window.videoReel) {
+    setTimeout(() => {
+      window.videoReel.play();
+    }, 150);
+  }
+}
+
+function closeVideoDemoModal() {
+  const modal = document.getElementById("videoDemoModal");
+  if (modal) modal.classList.remove("is-open");
+  if (window.videoReel) {
+    window.videoReel.pause();
+  }
+}
+
 function openVideoGuideModal() {
   playChime("info");
   const modal = document.getElementById("videoGuideModal");
-  if (modal) modal.style.display = "flex";
+  if (modal) modal.classList.add("is-open");
 }
 
 function closeVideoGuideModal() {
   const modal = document.getElementById("videoGuideModal");
-  if (modal) modal.style.display = "none";
+  if (modal) modal.classList.remove("is-open");
 }
 
-// Close modal when clicking outside
-window.addEventListener("click", (e) => {
-  const modal = document.getElementById("videoGuideModal");
-  if (e.target === modal) {
-    closeVideoGuideModal();
-  }
-  const videoModal = document.getElementById("videoDemoModal");
-  if (e.target === videoModal) {
-    closeVideoDemoModal();
-  }
-});
-
 // ---------------------------------------------------------------------------
-// Interactive 3D Digital Twin Apartment Model (Three.js WebGL)
+// 3D DIGITAL TWIN APARTMENT MODEL (Three.js WebGL)
 // ---------------------------------------------------------------------------
-let is3DModeActive = false;
-let main3DTwin = null;
-
 class Main3DDigitalTwin {
   constructor(canvasId) {
     this.canvas = document.getElementById(canvasId);
     if (!this.canvas || typeof THREE === "undefined") return;
 
-    const w = this.canvas.parentElement.clientWidth;
-    const h = 330;
+    const w = this.canvas.parentElement.clientWidth || 600;
+    const h = this.canvas.parentElement.clientHeight || 340;
 
     // Scene
     this.scene = new THREE.Scene();
@@ -640,7 +843,7 @@ class Main3DDigitalTwin {
     this.dirLight.position.set(10, 20, 10);
     this.scene.add(this.dirLight);
 
-    this.statusLight = new THREE.PointLight(0xef4444, 2, 20);
+    this.statusLight = new THREE.PointLight(0xdc2626, 2, 20);
     this.statusLight.position.set(-5, 4, 0);
     this.scene.add(this.statusLight);
 
@@ -657,8 +860,8 @@ class Main3DDigitalTwin {
   buildApartment() {
     this.modelGroup = new THREE.Group();
 
-    // 3D Grid Floor
-    const grid = new THREE.GridHelper(28, 28, 0x00cae0, 0x1e293b);
+    // Floor Grid
+    const grid = new THREE.GridHelper(28, 28, 0x5eead4, 0x1e293b);
     this.modelGroup.add(grid);
 
     // Room Floors
@@ -680,7 +883,7 @@ class Main3DDigitalTwin {
     kitchen.position.set(6, -0.1, 0);
     this.modelGroup.add(kitchen);
 
-    // Translucent Walls
+    // Walls
     const wallMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       transparent: true,
@@ -696,16 +899,16 @@ class Main3DDigitalTwin {
     wall2.position.set(3, 1.5, 0);
     this.modelGroup.add(wall2);
 
-    // Radar Pod & Rings
-    const radarGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.2, 32);
-    const radarMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.8 });
-    const pod = new THREE.Mesh(radarGeo, radarMat);
+    // Radar Pod
+    const podGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.2, 32);
+    const podMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.8 });
+    const pod = new THREE.Mesh(podGeo, podMat);
     pod.position.set(0, 4.2, 0);
     this.modelGroup.add(pod);
 
     this.radarRing = new THREE.Mesh(
       new THREE.RingGeometry(0.5, 0.8, 32),
-      new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+      new THREE.MeshBasicMaterial({ color: 0x5eead4, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
     );
     this.radarRing.rotation.x = Math.PI / 2;
     this.radarRing.position.set(0, 4.0, 0);
@@ -729,24 +932,19 @@ class Main3DDigitalTwin {
     body.position.y = 1.6;
     this.eleanor.add(body);
 
-    // Limbs
+    // Legs
     const legGeo = new THREE.CylinderGeometry(0.12, 0.1, 1.0, 12);
     const legMat = new THREE.MeshStandardMaterial({ color: 0x475569 });
-    this.leftLeg = new THREE.Mesh(legGeo, legMat);
-    this.leftLeg.position.set(-0.2, 0.5, 0);
-    this.eleanor.add(this.leftLeg);
+    const leftLeg = new THREE.Mesh(legGeo, legMat);
+    leftLeg.position.set(-0.2, 0.5, 0);
+    this.eleanor.add(leftLeg);
 
-    this.rightLeg = new THREE.Mesh(legGeo, legMat);
-    this.rightLeg.position.set(0.2, 0.5, 0);
-    this.eleanor.add(this.rightLeg);
-
-    // Cane
-    const cane = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.3, 8), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
-    cane.position.set(0.55, 0.65, 0.3);
-    this.eleanor.add(cane);
+    const rightLeg = new THREE.Mesh(legGeo, legMat);
+    rightLeg.position.set(0.2, 0.5, 0);
+    this.eleanor.add(rightLeg);
 
     this.eleanor.position.set(-5, 0.3, 0);
-    this.eleanor.rotation.x = -Math.PI / 2; // Default fallen in bathroom
+    this.eleanor.rotation.x = -Math.PI / 2; // Fallen on floor
     this.scene.add(this.eleanor);
   }
 
@@ -760,7 +958,7 @@ class Main3DDigitalTwin {
       prevY = e.clientY;
     });
 
-    window.addEventListener("mouseup", () => isDown = false);
+    window.addEventListener("mouseup", () => (isDown = false));
 
     window.addEventListener("mousemove", (e) => {
       if (!isDown || !is3DModeActive) return;
@@ -779,15 +977,6 @@ class Main3DDigitalTwin {
       this.camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
       this.camera.lookAt(this.targetLook);
     });
-
-    this.canvas.addEventListener("wheel", (e) => {
-      if (!is3DModeActive) return;
-      e.preventDefault();
-      const zoom = e.deltaY * 0.01;
-      this.camera.position.multiplyScalar(1 + zoom * 0.08);
-      this.camera.position.clampLength(6, 32);
-      this.camera.lookAt(this.targetLook);
-    });
   }
 
   setRoomFocus(room) {
@@ -803,19 +992,19 @@ class Main3DDigitalTwin {
   updateState(scenarioKey) {
     if (scenarioKey === "silent") {
       this.eleanor.position.set(-5, 0.3, 0);
-      this.eleanor.rotation.x = -Math.PI / 2; // Fallen on floor
-      this.statusLight.color.setHex(0xef4444);
+      this.eleanor.rotation.x = -Math.PI / 2;
+      this.statusLight.color.setHex(0xdc2626);
       this.statusLight.position.set(-5, 3, 0);
       this.targetLook.set(-5, 1, 0);
     } else if (scenarioKey === "responsive") {
       this.eleanor.position.set(5, 0.6, 0);
-      this.eleanor.rotation.x = -Math.PI / 4; // Slumped/sitting
+      this.eleanor.rotation.x = -Math.PI / 4;
       this.statusLight.color.setHex(0xf59e0b);
       this.statusLight.position.set(5, 3, 0);
       this.targetLook.set(5, 1, 0);
     } else if (scenarioKey === "false_alarm") {
       this.eleanor.position.set(0, 0, 0);
-      this.eleanor.rotation.x = 0; // Upright standing
+      this.eleanor.rotation.x = 0;
       this.statusLight.color.setHex(0x10b981);
       this.statusLight.position.set(0, 3, 0);
       this.targetLook.set(0, 1, 0);
@@ -826,7 +1015,6 @@ class Main3DDigitalTwin {
     if (!this.isAnimating) return;
     const t = performance.now() * 0.002;
 
-    // Pulse radar ring
     if (this.radarRing) {
       const scale = ((t * 1.5) % 4) + 0.5;
       this.radarRing.scale.set(scale, scale, 1);
@@ -840,7 +1028,7 @@ class Main3DDigitalTwin {
   resize() {
     if (!this.renderer || !this.camera || !this.canvas) return;
     const w = this.canvas.parentElement.clientWidth;
-    const h = 330;
+    const h = this.canvas.parentElement.clientHeight || 340;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
@@ -857,11 +1045,7 @@ function toggleMain3DMode() {
   if (is3DModeActive) {
     if (cam2D) cam2D.style.display = "none";
     if (cam3D) cam3D.style.display = "block";
-    if (btn) {
-      btn.innerHTML = "📹 2D Camera View";
-      btn.style.color = "#fff";
-      btn.style.background = "linear-gradient(135deg, #0284c7, #38bdf8)";
-    }
+    if (btn) btn.innerHTML = "2D Camera View";
 
     if (!main3DTwin) {
       main3DTwin = new Main3DDigitalTwin("threeDCanvas");
@@ -870,25 +1054,30 @@ function toggleMain3DMode() {
       main3DTwin.resize();
       main3DTwin.updateState(currentScenario);
     }
-    showToast("🌐 <strong>Interactive 3D Digital Twin Active:</strong> Click & drag to rotate in 360°!");
+    showToast("3D Digital Twin Active: Click and drag to inspect in 360°");
   } else {
     if (cam2D) cam2D.style.display = "block";
     if (cam3D) cam3D.style.display = "none";
-    if (btn) {
-      btn.innerHTML = "🌐 3D Model View";
-      btn.style.color = "var(--neon-cyan)";
-      btn.style.background = "rgba(0, 202, 224, 0.12)";
-    }
-    showToast("📹 Switched back to <strong>2D Edge Camera & YOLO Skeleton</strong>.");
+    if (btn) btn.innerHTML = "3D Digital Twin View";
+    showToast("Switched back to 2D Camera View");
   }
 }
 
 // ---------------------------------------------------------------------------
-// Initialization on Page Load
+// INITIALIZATION
 // ---------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
+  initTheme();
   initUserSession();
-  switchScenario("silent");
-  console.log("Aegis Ambient Care Story Dashboard & 3D Digital Twin ready.");
-});
 
+  // Restore sidebar state
+  if (localStorage.getItem("aegis_sidebar_collapsed") === "true") {
+    const sidebar = document.getElementById("appSidebar");
+    if (sidebar) sidebar.classList.add("is-collapsed");
+  }
+
+  // Set default scenario
+  switchScenario("silent");
+
+  console.log("Aegis Ambient Care — Production UI/UX System Initialized.");
+});
